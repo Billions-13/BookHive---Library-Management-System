@@ -5,8 +5,9 @@
  *   <script th:src="@{/js/app.js}" defer></script>
  *
  * - Vietnamese messages for the browser's form validation (required, email, min/max...)
- * - Confirmation before destructive POST actions, recognised by the form's URL
- *   (archive, discard, cancel, return, toggle, resolve) or a data-confirm="..." attribute
+ * - Confirmation before destructive or binding POST actions, recognised by the form's URL
+ *   (archive, discard, cancel, return, toggle, resolve, borrow, reserve, issue a loan)
+ *   or a data-confirm="..." attribute
  * - Submit buttons are disabled while a POST form is being sent (no double submit)
  * - Search forms keep the chosen sort / page size / filters and re-run when sort or size changes
  * - Tables with 5+ rows get a quick filter box (Vietnamese accents are ignored)
@@ -74,6 +75,10 @@
         [/\/return$/, 'Xác nhận đã nhận trả sách? Nếu trả trễ, tiền phạt được tính tự động.'],
         [/\/toggle$/, 'Đổi trạng thái khoá / mở khoá của tài khoản này?'],
         [/\/resolve$/, 'Cập nhật khoản phạt này? Không thể hoàn tác.'],
+        // Actions that create a loan or take a place in the reservation queue.
+        [/^\/my\/borrow\/\d+$/, 'Mượn cuốn sách này? Vui lòng nhận sách tại quầy và trả đúng hạn.'],
+        [/^\/my\/reservations\/\d+$/, 'Đặt trước cuốn sách này? Khi có sách trả về, thư viện giữ sách cho bạn 2 ngày.'],
+        [/^\/librarian\/loans$/, 'Lập phiếu mượn cho bạn đọc đã chọn?'],
     ];
 
     function confirmMessage(form) {
