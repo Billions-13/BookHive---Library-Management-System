@@ -14,6 +14,7 @@
  * - Book form: live preview of the cover image URL
  * - Category form: the slug is filled in from the Vietnamese name
  * - CSV import: extension, size, required columns and row count are checked before upload
+ * - A banner warns when the network connection drops; forms are not sent while offline
  * - window.BookHive.fetchJson(): fetch() with the CSRF token and Vietnamese error messages
  */
 (() => {
@@ -114,6 +115,12 @@
     document.addEventListener('submit', (event) => {
         const form = event.target;
         if (!(form instanceof HTMLFormElement)) return;
+        // Offline: keep the user on the page with what they typed instead of a browser error page.
+        if (navigator.onLine === false) {
+            event.preventDefault();
+            window.alert('Không có kết nối mạng. Kiểm tra mạng rồi bấm gửi lại, dữ liệu bạn nhập vẫn còn.');
+            return;
+        }
         const message = confirmMessage(form);
         if (message && !window.confirm(message)) {
             event.preventDefault();
@@ -388,6 +395,26 @@
     }
 
     onReady(initCsvImport);
+
+    /* ---------- Network: warn when the connection drops ---------- */
+
+    function initOfflineNotice() {
+        const banner = document.createElement('div');
+        banner.className = 'bh-offline alert alert-warning text-center rounded-0 mb-0';
+        banner.setAttribute('role', 'status');
+        banner.textContent = 'Mất kết nối mạng. Các thao tác sẽ chưa gửi được cho tới khi có mạng lại.';
+        Object.assign(banner.style, { position: 'fixed', top: '0', left: '0', right: '0', zIndex: '2000' });
+        document.body.prepend(banner);
+
+        const update = () => {
+            banner.hidden = navigator.onLine !== false;
+        };
+        window.addEventListener('offline', update);
+        window.addEventListener('online', update);
+        update();
+    }
+
+    onReady(initOfflineNotice);
 
     window.BookHive = { fetchJson };
 })();
