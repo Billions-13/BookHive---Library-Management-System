@@ -171,8 +171,18 @@
 
     /* ---------- Search forms: keep the chosen options, apply sort / size at once ---------- */
 
-    const onReady = (fn) => (document.readyState === 'loading'
-        ? document.addEventListener('DOMContentLoaded', fn) : fn());
+    /** Runs a page feature once the DOM is ready; one broken feature must not stop the others. */
+    const onReady = (fn) => {
+        const run = () => {
+            try {
+                fn();
+            } catch (error) {
+                console.error(`[BookHive] ${fn.name || 'feature'} failed:`, error);
+            }
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+        else run();
+    };
 
     // Changing one of these only changes how results are shown, so search again immediately.
     const DISPLAY_FIELDS = ['sort', 'direction', 'size'];
@@ -384,7 +394,13 @@
                 return;
             }
             info.textContent = 'Đang kiểm tra file...';
-            const { problem, rows } = await checkCsv(file);
+            let problem;
+            let rows = 0;
+            try {
+                ({ problem, rows } = await checkCsv(file));
+            } catch (error) {
+                problem = 'Không đọc được file. Hãy chọn lại file.';
+            }
             input.setCustomValidity(problem);
             info.className = `small mt-1 ${problem ? 'text-danger' : 'text-success'}`;
             info.textContent = problem
