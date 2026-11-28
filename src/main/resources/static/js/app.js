@@ -11,6 +11,7 @@
  * - Submit buttons are disabled while a POST form is being sent (no double submit)
  * - Search forms keep the chosen sort / page size / filters and re-run when sort or size changes
  * - Tables with 5+ rows get a quick filter box (Vietnamese accents are ignored)
+ * - Book form: live preview of the cover image URL
  * - window.BookHive.fetchJson(): fetch() with the CSRF token and Vietnamese error messages
  */
 (() => {
@@ -233,6 +234,59 @@
     }
 
     onReady(initTableFilters);
+
+    /* ---------- Book form: preview the cover image from its URL ---------- */
+
+    function initCoverPreview() {
+        const input = document.querySelector('input[name="coverUrl"]');
+        if (!input) return;
+
+        const box = document.createElement('div');
+        box.className = 'bh-cover-preview mt-2';
+        const img = document.createElement('img');
+        img.alt = 'Xem trước ảnh bìa';
+        img.referrerPolicy = 'no-referrer';
+        img.hidden = true;
+        Object.assign(img.style, { maxWidth: '160px', maxHeight: '240px', objectFit: 'cover', borderRadius: '8px' });
+        const note = document.createElement('div');
+        note.className = 'small text-muted';
+        note.setAttribute('aria-live', 'polite');
+        box.append(img, note);
+        (input.closest('p, .mb-3, div') || input).after(box);
+
+        const show = () => {
+            const url = input.value.trim();
+            if (!url) {
+                img.hidden = true;
+                img.removeAttribute('src');
+                note.textContent = '';
+            } else if (!/^https?:\/\/\S+$/i.test(url)) {
+                img.hidden = true;
+                note.textContent = 'Link ảnh phải bắt đầu bằng http:// hoặc https://';
+            } else if (img.getAttribute('src') !== url) {
+                note.textContent = 'Đang tải ảnh...';
+                img.src = url;
+            }
+        };
+        img.addEventListener('load', () => {
+            img.hidden = false;
+            note.textContent = '';
+        });
+        img.addEventListener('error', () => {
+            if (!img.getAttribute('src')) return;
+            img.hidden = true;
+            note.textContent = 'Không tải được ảnh từ link này.';
+        });
+
+        let timer;
+        input.addEventListener('input', () => {
+            clearTimeout(timer);
+            timer = setTimeout(show, 400);
+        });
+        show(); // edit form: the book may already have a cover
+    }
+
+    onReady(initCoverPreview);
 
     window.BookHive = { fetchJson };
 })();
