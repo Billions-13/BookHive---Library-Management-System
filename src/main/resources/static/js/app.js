@@ -12,6 +12,7 @@
  * - Search forms keep the chosen sort / page size / filters and re-run when sort or size changes
  * - Tables with 5+ rows get a quick filter box (Vietnamese accents are ignored)
  * - Book form: live preview of the cover image URL
+ * - Category form: the slug is filled in from the Vietnamese name
  * - window.BookHive.fetchJson(): fetch() with the CSRF token and Vietnamese error messages
  */
 (() => {
@@ -287,6 +288,38 @@
     }
 
     onReady(initCoverPreview);
+
+    /* ---------- Category form: build the slug from the Vietnamese name ---------- */
+
+    const slugify = (text) => fold(text)
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 120);
+
+    function initSlugFields() {
+        document.querySelectorAll('form').forEach((form) => {
+            // Only the create/edit form; the category list also has a GET filter with name and slug.
+            if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+            const name = form.querySelector('input[name="name"]');
+            const slug = form.querySelector('input[name="slug"]');
+            if (!name || !slug) return;
+
+            if (!slug.pattern) {
+                slug.pattern = '[a-z0-9]+(-[a-z0-9]+)*';
+                slug.dataset.patternMessage = 'Chỉ dùng chữ thường không dấu, số và dấu gạch ngang (vd: cong-nghe-thong-tin).';
+            }
+            // Follow the name until the librarian types a slug of their own.
+            let auto = !slug.value || slug.value === slugify(name.value);
+            slug.addEventListener('input', () => {
+                auto = slug.value === '' || slug.value === slugify(name.value);
+            });
+            name.addEventListener('input', () => {
+                if (auto) slug.value = slugify(name.value);
+            });
+        });
+    }
+
+    onReady(initSlugFields);
 
     window.BookHive = { fetchJson };
 })();
