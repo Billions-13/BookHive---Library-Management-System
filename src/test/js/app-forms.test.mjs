@@ -1,0 +1,177 @@
+// app.js: validation messages, confirmations, double-submit lock, offline guard, fetchJson.
+// Markup mirrors the Thymeleaf templates (th: attributes already resolved).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadPage, submit, type, wait, jsonResponse } from './helpers.mjs';
+
+/** Page with one form; window.confirm answers `answer` and records the questions. */
+async function formPage(formHtml, { answer = true, url } = {}) {
+    const asked = [];
+    const page = await loadPage(formHtml, {
+        url,
+        before: (window) => { window.confirm = (message) => { asked.push(message); return answer; }; },
+    });
+    return { ...page, asked, form: page.document.querySelector('form') };
+}
+
+test('required and e-mail fields get Vietnamese messages and the is-invalid class', async () => {
+    const { window, document, form, close } = await formPage(`<form action="/register" method="post">
+        <input id="fullName" name="fullName" required>
+        <input id="email" type="email" name="email" required>
+        <button type="submit">Register</button></form>`);
+    const name = document.getElementById('fullName');
+    const email = document.getElementById('email');
+
+    assert.equal(form.checkValidity(), false);
+    assert.equal(name.validationMessage, 'Vui lòng nhập thông tin này.');
+    assert.ok(name.classList.contains('is-invalid'));
+
+    type(window, email, 'khong-phai-email');
+    form.checkValidity();
+    assert.match(email.validationMessage, /^Email không hợp lệ/);
+
+    type(window, name, 'Nguyễn Văn A');
+    assert.equal(name.validationMessage, '');
+    assert.ok(!name.classList.contains('is-invalid'));
+    close();
+});
+
+test('data-match compares a confirmation field with its partner', async () => {
+    const { window, document, close } = await formPage(`<form method="post">
+        <input id="password" required><input id="confirm" required data-match="password"></form>`);
+    type(window, document.getElementById('password'), 'MatKhau123');
+    const confirm = document.getElementById('confirm');
+    type(window, confirm, 'Khac');
+    assert.equal(confirm.validationMessage, 'Mật khẩu nhập lại không khớp.');
+    type(window, confirm, 'MatKhau123');
+    assert.ok(confirm.validity.valid);
+    close();
+});
+
+test('destructive actions ask first and stay on the page when cancelled', async () => {
+    const { window, form, asked, close } = await formPage(
+        '<form action="/librarian/books/1/archive" method="post"><button>Archive</button></form>', { answer: false });
+    const event = submit(window, form);
+    assert.equal(asked[0], 'Ẩn mục này khỏi danh sách (xoá mềm)?');
+    assert.ok(event.defaultPrevented);
+    close();
+});
+
+test('each risky URL has its own question', async () => {
+    const cases = [
+        ['/librarian/books/1/batches/2/discard', /^Thanh lý toàn bộ lô/],
+        ['/my/reservations/5/cancel', /^Huỷ lượt đặt trước/],
+        ['/librarian/loans/7/return', /nhận trả sách/],
+        ['/admin/users/3/toggle', /khoá \/ mở khoá/],
+        ['/librarian/fines/4/resolve', /^Cập nhật khoản phạt/],
+        ['/my/borrow/9', /^Mượn cuốn sách này\?/],
+        ['/my/reservations/9', /^Đặt trước cuốn sách này\?/],
+        ['/librarian/loans', /^Lập phiếu mượn/],
+    ];
+    for (const [action, expected] of cases) {
+        const { window, form, asked, close } = await formPage(
+            `<form action="${action}" method="post"><button>Go</button></form>`, { answer: false });
+        submit(window, form);
+        assert.match(asked[0] || '', expected, action);
+        close();
+    }
+});
+
+test('safe forms are sent without a question', async () => {
+    for (const [action, method] of [['/logout', 'post'], ['/my/profile', 'post'], ['/librarian/loans', 'get']]) {
+        const { window, form, asked, close } = await formPage(
+            `<form action="${action}" method="${method}"><button>Go</button></form>`);
+        assert.ok(!submit(window, form).defaultPrevented, action);
+        assert.equal(asked.length, 0, action);
+        close();
+    }
+});
+
+test('copy status asks only for LOST and DISCARDED', async () => {
+    const { window, form, asked, close } = await formPage(`<form action="/librarian/books/1/copies/7/status" method="post">
+        <select name="status"><option>AVAILABLE</option><option>DAMAGED</option><option>LOST</option><option>DISCARDED</option></select>
+        <button>Change</button></form>`, { answer: false });
+    form.elements.status.value = 'DAMAGED';
+    submit(window, form);
+    assert.equal(asked.length, 0);
+    form.elements.status.value = 'DISCARDED';
+    submit(window, form);
+    assert.equal(asked.length, 1);
+    close();
+});
+
+test('POST buttons are locked while sending, GET buttons are not', async () => {
+    const { window, document, close } = await loadPage(`
+        <form id="post" action="/librarian/loans/7/return" method="post"><button>Receive return</button></form>
+        <form id="get" action="/books" method="get"><button>Search</button></form>`,
+    { before: (w) => { w.confirm = () => true; } });
+    submit(window, document.getElementById('post'));
+    submit(window, document.getElementById('get'));
+    await wait(10);
+    const postButton = document.querySelector('#post button');
+    assert.ok(postButton.disabled);
+    assert.equal(postButton.textContent, 'Đang xử lý...');
+    assert.ok(!document.querySelector('#get button').disabled);
+    close();
+});
+
+test('forms are not sent while offline', async () => {
+    let online = false;
+    const alerts = [];
+    const { window, document, close } = await loadPage(
+        '<form action="/my/profile" method="post"><button>Update</button></form>', {
+            before: (w) => {
+                Object.defineProperty(w.navigator, 'onLine', { get: () => online, configurable: true });
+                w.alert = (message) => alerts.push(message);
+            },
+        });
+    const banner = document.querySelector('.bh-offline');
+    assert.ok(!banner.hidden);
+    assert.ok(submit(window, document.querySelector('form')).defaultPrevented);
+    assert.match(alerts[0], /^Không có kết nối mạng/);
+
+    online = true;
+    window.dispatchEvent(new window.Event('online'));
+    assert.ok(banner.hidden);
+    assert.ok(!submit(window, document.querySelector('form')).defaultPrevented);
+    close();
+});
+
+test('fetchJson sends the CSRF token on POST and explains errors in Vietnamese', async () => {
+    let sentToken;
+    const { window, close } = await loadPage(
+        '<meta name="_csrf" content="tok123"><meta name="_csrf_header" content="X-CSRF-TOKEN">', {
+            before: (w) => {
+                w.fetch = async (url, options) => {
+                    sentToken = options.headers['X-CSRF-TOKEN'];
+                    return jsonResponse({ ok: 1 });
+                };
+            },
+        });
+    assert.deepEqual(await window.BookHive.fetchJson('/api/x', { method: 'POST' }), { ok: 1 });
+    assert.equal(sentToken, 'tok123');
+
+    window.fetch = async () => new Response('', { status: 403 });
+    await assert.rejects(window.BookHive.fetchJson('/api/stats'), { message: 'Bạn không có quyền xem dữ liệu này.' });
+    window.fetch = async () => { throw new TypeError('network'); };
+    await assert.rejects(window.BookHive.fetchJson('/api/stats'), /Không kết nối được máy chủ/);
+    close();
+});
+
+test('one failing feature does not stop the others', async () => {
+    const { window, document, consoleErrors, close } = await loadPage(`
+        <form method="post" action="/librarian/books/new"><p><input name="coverUrl"></p></form>
+        <form method="post" action="/librarian/categories/new"><input id="name" name="name"><input id="slug" name="slug"></form>`, {
+        before: (w) => {
+            const original = w.document.querySelector.bind(w.document);
+            w.document.querySelector = (selector) => {
+                if (selector === 'input[name="coverUrl"]') throw new Error('boom');
+                return original(selector);
+            };
+        },
+    });
+    assert.ok(consoleErrors.some((line) => line.includes('[BookHive] initCoverPreview failed')));
+    type(window, document.getElementById('name'), 'Văn học');
+    assert.equal(document.getElementById('slug').value, 'van-hoc');
+    close();
+});

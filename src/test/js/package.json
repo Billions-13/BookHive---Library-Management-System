@@ -1,0 +1,15 @@
+{
+  "name": "bookhive-js-tests",
+  "private": true,
+  "description": "Tests for BookHive's browser JavaScript (src/main/resources/static/js), run in jsdom",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}
