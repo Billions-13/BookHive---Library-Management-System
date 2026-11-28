@@ -2,6 +2,7 @@
  * BookHive – statistics page (/librarian/dashboard.html). Member 3.
  * Reads GET /api/stats (Member 1) and shows four headline numbers plus one Chart.js bar chart.
  * Needs /js/app.js (BookHive.fetchJson) and Chart.js loaded first.
+ * Refreshes itself every minute while the tab is visible.
  */
 (() => {
     'use strict';
@@ -14,7 +15,10 @@
     const updatedAt = document.getElementById('updatedAt');
     const errorBox = document.getElementById('errorBox');
     const refreshButton = document.getElementById('refreshButton');
+    const REFRESH_MS = 60000;
     let chart;
+    let loading = false;
+    let lastLoad = 0;
 
     function showStats(stats) {
         document.querySelectorAll('[data-stat]').forEach((element) => {
@@ -97,6 +101,9 @@
     }
 
     async function load() {
+        if (loading) return;
+        loading = true;
+        lastLoad = Date.now();
         refreshButton.disabled = true;
         errorBox.classList.add('d-none');
         updatedAt.textContent = 'Đang tải số liệu...';
@@ -107,7 +114,7 @@
             const parts = circulationParts(stats);
             showTable(parts);
             showChart(parts);
-            updatedAt.textContent = `Cập nhật lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+            updatedAt.textContent = `Cập nhật lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · tự làm mới mỗi phút`;
         } catch (error) {
             errorBox.textContent = error.message;
             errorBox.classList.remove('d-none');
@@ -117,9 +124,19 @@
             });
         } finally {
             refreshButton.disabled = false;
+            loading = false;
         }
     }
 
     refreshButton.addEventListener('click', load);
+
+    // Keep the numbers current while the page is open, but send no requests from a hidden tab.
+    setInterval(() => {
+        if (document.visibilityState === 'visible') load();
+    }, REFRESH_MS);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - lastLoad >= REFRESH_MS) load();
+    });
+
     load();
 })();
