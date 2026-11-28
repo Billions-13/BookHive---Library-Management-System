@@ -13,6 +13,7 @@
  * - Tables with 5+ rows get a quick filter box (Vietnamese accents are ignored)
  * - Book form: live preview of the cover image URL
  * - Category form: the slug is filled in from the Vietnamese name
+ * - CSV import: extension, size, required columns and row count are checked before upload
  * - window.BookHive.fetchJson(): fetch() with the CSRF token and Vietnamese error messages
  */
 (() => {
@@ -320,6 +321,73 @@
     }
 
     onReady(initSlugFields);
+
+    /* ---------- CSV import: check the file before uploading it ---------- */
+
+    // Same rules as CatalogCsvService on the server.
+    const CSV_COLUMNS = ['isbn', 'title', 'publisher', 'publication_year', 'language'];
+    const CSV_MAX_BYTES = 2000000;
+    const CSV_MAX_ROWS = 1000;
+
+    /** Blob.text() with a FileReader fallback for older browsers. */
+    const readText = (file) => (typeof file.text === 'function'
+        ? file.text()
+        : new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsText(file, 'UTF-8');
+        }));
+
+    const formatBytes = (bytes) => (bytes >= 1024 * 1024
+        ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+
+    /** Returns { problem, rows }; problem is '' when the file looks importable. */
+    async function checkCsv(file) {
+        if (!/\.csv$/i.test(file.name)) return { problem: 'Chỉ nhận file có đuôi .csv.', rows: 0 };
+        if (file.size === 0) return { problem: 'File đang rỗng.', rows: 0 };
+        if (file.size > CSV_MAX_BYTES) {
+            return { problem: `File quá lớn (${formatBytes(file.size)}), tối đa 2 MB.`, rows: 0 };
+        }
+        const text = (await readText(file)).replace(/^\uFEFF/, '');
+        const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
+        const header = (lines[0] || '').split(',').map((h) => h.trim().replace(/^"|"$/g, '').toLowerCase());
+        const missing = CSV_COLUMNS.filter((column) => !header.includes(column));
+        const rows = Math.max(0, lines.length - 1);
+        if (missing.length) return { problem: `Thiếu cột: ${missing.join(', ')}.`, rows };
+        if (rows === 0) return { problem: 'File chỉ có dòng tiêu đề, chưa có sách nào.', rows };
+        if (rows > CSV_MAX_ROWS) return { problem: `File có ${rows} dòng, tối đa ${CSV_MAX_ROWS} dòng.`, rows };
+        return { problem: '', rows };
+    }
+
+    function initCsvImport() {
+        const input = document.querySelector('form[action$="/catalog/import"] input[type="file"]');
+        if (!input) return;
+        const info = document.createElement('div');
+        info.className = 'small mt-1';
+        info.setAttribute('aria-live', 'polite');
+        (input.closest('p, label, .mb-3, div') || input).after(info);
+
+        input.addEventListener('change', async () => {
+            input.setCustomValidity('');
+            const file = input.files[0];
+            if (!file) {
+                info.textContent = '';
+                return;
+            }
+            info.textContent = 'Đang kiểm tra file...';
+            const { problem, rows } = await checkCsv(file);
+            input.setCustomValidity(problem);
+            info.className = `small mt-1 ${problem ? 'text-danger' : 'text-success'}`;
+            info.textContent = problem
+                ? problem
+                : `${file.name} (${formatBytes(file.size)}): khoảng ${rows} đầu sách, đủ các cột bắt buộc.`;
+            if (problem && input.reportValidity) input.reportValidity();
+        });
+    }
+
+    onReady(initCsvImport);
 
     window.BookHive = { fetchJson };
 })();
