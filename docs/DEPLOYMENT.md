@@ -2,6 +2,10 @@
 
 BookHive runs on Railway as two services in one project: the Spring Boot application, built from the [Dockerfile](../Dockerfile), and a MySQL 8 database. Railway gives the application a public HTTPS domain.
 
+## 0. Before deploying
+
+Deploy only a commit whose CI run is green: open the repository's **Actions** tab and check that the `build`, `js-tests` and `integration` jobs of [ci.yml](../.github/workflows/ci.yml) passed for the commit on `main`. The `integration` job already starts the jar against MySQL with the demo data and runs the Postman collection, so a green run means the release starts and its main flows work. See [TESTING.md](TESTING.md).
+
 ## 1. Create the services
 
 1. In Railway, create a project, choose **Deploy from GitHub repo**, and select this repository and the `main` branch. Railway reads [railway.json](../railway.json): it builds the Dockerfile and waits for `/login` to answer before sending traffic.
@@ -65,7 +69,13 @@ Record the results (screenshots of the inbox and of the query) in the bug log of
 
 ## 6. Check the deployment
 
-1. Import [BookHive.postman_collection.json](BookHive.postman_collection.json) into Postman, set the collection variable `baseUrl` to the public URL, and run the collection. Every request has tests; all should pass.
+1. Put the public domain into [docs/postman/BookHive-railway.postman_environment.json](postman/BookHive-railway.postman_environment.json) (`baseUrl`) and run the Postman collection against it, in Postman or with Newman:
+
+   ```powershell
+   npx newman run docs/BookHive.postman_collection.json -e docs/postman/BookHive-railway.postman_environment.json
+   ```
+
+   Every request has tests; the run must end with 0 failures. Run it again after each redeploy.
 2. In the browser, with the demo accounts from the README (password `BookHiveDemo!2026`):
    - [ ] Home page and catalog load over HTTPS
    - [ ] Each role sees only its own pages (a student gets HTTP 403 on `/librarian/loans`)

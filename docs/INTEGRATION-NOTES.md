@@ -7,23 +7,38 @@ What Member 3 has added, and the small changes the other members need to make so
 | File | Purpose |
 | --- | --- |
 | [Dockerfile](../Dockerfile), [.dockerignore](../.dockerignore), [railway.json](../railway.json) | Build and deploy on Railway |
-| [static/js/app.js](../src/main/resources/static/js/app.js) | Vietnamese validation messages, confirmation before destructive actions, no double submit, `BookHive.fetchJson()` |
-| [static/librarian/dashboard.html](../src/main/resources/static/librarian/dashboard.html), [static/js/dashboard.js](../src/main/resources/static/js/dashboard.js) | Chart.js statistics page at `/librarian/dashboard.html`, based on `GET /api/stats` |
-| [docs/DEPLOYMENT.md](DEPLOYMENT.md) | Railway deployment steps and checks |
-| [docs/BookHive.postman_collection.json](BookHive.postman_collection.json) | Postman tests: public pages, sign-in, statistics API, access rules, sign-out |
+| [static/js/app.js](../src/main/resources/static/js/app.js) | Shared JavaScript for every page (features below) |
+| [static/librarian/dashboard.html](../src/main/resources/static/librarian/dashboard.html), [static/js/dashboard.js](../src/main/resources/static/js/dashboard.js) | Chart.js statistics page at `/librarian/dashboard.html`, based on `GET /api/stats`, refreshed every minute |
+| [src/test/js](../src/test/js) | 20 automated JavaScript tests (`npm test`) |
+| [.github/workflows/ci.yml](../.github/workflows/ci.yml) | CI: build, JavaScript tests, MySQL + Postman integration run |
+| [docs/BookHive.postman_collection.json](BookHive.postman_collection.json), [docs/postman](postman) | Postman tests (public pages, sign-in, librarian and student access, statistics, CSV export, paging) and environments |
+| [scripts/backup-db.ps1](../scripts/backup-db.ps1), [scripts/backup-db.sh](../scripts/backup-db.sh) | Database backup |
+| [DEPLOYMENT.md](DEPLOYMENT.md), [TESTING.md](TESTING.md) | Deployment steps, e-mail flow test, how to test, bug log |
+
+### What `app.js` does
+
+- Vietnamese messages for the browser's form validation; invalid fields get Bootstrap's `is-invalid`
+- Asks for confirmation before archive, discard, cancel reservation, receive return, lock/unlock account, resolve fine, borrow, reserve, issue loan, and marking a copy LOST/DISCARDED
+- Locks the submit button while a POST form is being sent
+- Search pages keep the selected sort, direction, page size and filters; changing sort or page size searches again
+- Tables with 5 or more rows get a quick filter that ignores Vietnamese accents
+- Book form: cover image preview; category form: slug generated from the name
+- CSV import: file checked (extension, size, columns, rows) before upload
+- Banner when the network drops; forms are not sent while offline
+- `BookHive.fetchJson()` for pages that call the JSON API
 
 ## Needed from Member 2 (templates / CSS)
 
-1. Load the shared script on every page (once, in the shared layout if there is one):
+1. Load the shared script at the end of `<body>` on every page (or once in a shared layout):
 
    ```html
    <script th:src="@{/js/app.js}" defer></script>
    ```
 
+   Templates on `full---project` that need it: `index.html`, `auth/login.html`, `auth/register.html`, `books/list.html`, `books/detail.html`, `my/loans.html`, `my/reservations.html`, `my/fines.html`, `my/profile.html`, `my/password.html`, `librarian/book-form.html`, `librarian/inventory.html`, `librarian/loans.html`, `librarian/fines.html`, `librarian/authors.html`, `librarian/author-form.html`, `librarian/categories.html`, `librarian/category-form.html`, `librarian/csv.html`, `admin/users.html`, `admin/user-form.html`, `error/generic.html`. (`index-odd.html` looks unused.)
 2. Add a **Thống kê** link to `/librarian/dashboard.html` in the menu for librarians and admins.
-3. `app.js` recognises the forms to confirm by their URL, so keep the existing `th:action` values (`…/archive`, `…/discard`, `…/cancel`, `…/return`, `…/toggle`, `…/resolve`, `…/copies/{id}/status`). Any other form can ask for confirmation with `data-confirm="Câu hỏi?"`.
-4. Optional: `data-match="password"` on a password confirmation field makes `app.js` check that both values match; `data-pattern-message="..."` sets the message shown for a `pattern` attribute.
-5. Invalid fields get the Bootstrap class `is-invalid`, so Bootstrap's red border works without extra CSS.
+3. Keep what `app.js` relies on when restyling: the `th:action` URLs (`…/archive`, `…/discard`, `…/cancel`, `…/return`, `…/toggle`, `…/resolve`, `…/copies/{id}/status`, `/my/borrow/{id}`, `/my/reservations/{id}`, `/librarian/loans`, `/librarian/catalog/import`) and the field names `coverUrl`, `name` + `slug` (category form), `file` (CSV), `sort`, `direction`, `size`.
+4. Optional: `data-confirm="Câu hỏi?"` on any other form adds a confirmation; `data-match="password"` on a password confirmation field checks that both match; `data-pattern-message="..."` sets the message for a `pattern`; `data-no-filter` on a table turns off its quick filter.
 
 ## Suggestions for Member 1 (backend)
 
@@ -38,3 +53,5 @@ What Member 3 has added, and the small changes the other members need to make so
    ```
 
 2. The PDF asks the dashboard to show loans over time and popular books. If `/api/stats` (or a new endpoint) also returned loans per month and the most borrowed titles, `dashboard.js` can draw them.
+3. The reminder job runs only at 08:00 (`@Scheduled(cron = "0 0 8 * * *")`). Reading the cron from a property, for example `@Scheduled(cron = "${app.mail.cron:0 0 8 * * *}", zone = "Asia/Ho_Chi_Minh")`, lets us test the e-mail flow without waiting for the next morning.
+4. The PDF also asks for live stock counts on the book page. A small public JSON endpoint such as `GET /api/books/{id}/availability` would let JavaScript refresh the "available / out of stock" numbers without reloading.
