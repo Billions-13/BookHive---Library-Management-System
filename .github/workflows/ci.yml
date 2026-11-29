@@ -44,3 +44,55 @@ jobs:
           cache-dependency-path: src/test/js/package-lock.json
       - run: npm ci
       - run: npm test
+
+  integration:
+    name: Integration (MySQL + Postman)
+    runs-on: ubuntu-latest
+    needs: build
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3306/bookhive_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Load schema and demo data
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot < database/schema.sql
+          mysql -h 127.0.0.1 -uroot -proot < database/seed-data.sql
+      - name: Backend tests against MySQL
+        run: mvn -B verify
+      - name: Start BookHive (prod profile)
+        env:
+          SPRING_PROFILES_ACTIVE: prod
+        run: |
+          nohup java -jar target/bookhive-0.0.1-SNAPSHOT.jar > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:8080/login; then echo "BookHive is up"; exit 0; fi
+            sleep 2
+          done
+          echo "BookHive did not start"; exit 1
+      - name: Postman collection (Newman)
+        run: npx --yes newman@6 run docs/BookHive.postman_collection.json --env-var baseUrl=http://localhost:8080
+      - name: Application log
+        if: always()
+        run: tail -n 200 app.log || true
