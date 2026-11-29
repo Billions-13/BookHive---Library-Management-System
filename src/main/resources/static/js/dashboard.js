@@ -2,7 +2,8 @@
  * BookHive – statistics page (/librarian/dashboard.html). Member 3.
  * Reads GET /api/stats (Member 1) and shows four headline numbers plus one Chart.js bar chart.
  * Needs /js/app.js (BookHive.fetchJson) and Chart.js loaded first.
- * Refreshes itself every minute while the tab is visible.
+ * Refreshes itself every minute while the tab is visible. Offline, it keeps the last numbers
+ * and loads again as soon as the connection is back.
  */
 (() => {
     'use strict';
@@ -19,6 +20,14 @@
     let chart;
     let loading = false;
     let lastLoad = 0;
+    let shownAt = ''; // time of the numbers on screen, "HH:mm"
+
+    /** Tiles that never received a number show a dash instead of the loading dots. */
+    function markMissing() {
+        document.querySelectorAll('[data-stat]').forEach((element) => {
+            if (element.textContent === '…') element.textContent = '—';
+        });
+    }
 
     function showStats(stats) {
         document.querySelectorAll('[data-stat]').forEach((element) => {
@@ -102,6 +111,15 @@
 
     async function load() {
         if (loading) return;
+        if (navigator.onLine === false) {
+            // No request and no red error every minute: keep what is on screen and wait for "online".
+            errorBox.classList.add('d-none');
+            updatedAt.textContent = shownAt
+                ? `Mất mạng · đang hiện số liệu lúc ${shownAt} · sẽ tự tải lại khi có mạng`
+                : 'Mất mạng · sẽ tự tải số liệu khi có mạng';
+            markMissing();
+            return;
+        }
         loading = true;
         lastLoad = Date.now();
         refreshButton.disabled = true;
@@ -114,14 +132,13 @@
             const parts = circulationParts(stats);
             showTable(parts);
             showChart(parts);
-            updatedAt.textContent = `Cập nhật lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · tự làm mới mỗi phút`;
+            shownAt = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            updatedAt.textContent = `Cập nhật lúc ${shownAt} · tự làm mới mỗi phút`;
         } catch (error) {
             errorBox.textContent = error.message;
             errorBox.classList.remove('d-none');
-            updatedAt.textContent = 'Chưa có số liệu';
-            document.querySelectorAll('[data-stat]').forEach((element) => {
-                if (element.textContent === '…') element.textContent = '—';
-            });
+            updatedAt.textContent = shownAt ? `Đang hiện số liệu lúc ${shownAt}` : 'Chưa có số liệu';
+            markMissing();
         } finally {
             refreshButton.disabled = false;
             loading = false;
@@ -136,6 +153,10 @@
     }, REFRESH_MS);
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && Date.now() - lastLoad >= REFRESH_MS) load();
+    });
+    window.addEventListener('online', () => {
+        if (document.visibilityState === 'visible') load();
+        else lastLoad = 0; // hidden tab: load when it is shown again
     });
 
     load();

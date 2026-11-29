@@ -5,8 +5,11 @@ import { loadPage, staticFile, wait, jsonResponse } from './helpers.mjs';
 
 const PAGE = staticFile('librarian/dashboard.html');
 
-/** Opens the dashboard; `respond` answers fetch(), a fake Chart records the chart config. */
-async function openDashboard(respond, { withChart = true } = {}) {
+/**
+ * Opens the dashboard; `respond` answers fetch(), a fake Chart records the chart config.
+ * `online()` decides what navigator.onLine says.
+ */
+async function openDashboard(respond, { withChart = true, online = () => true } = {}) {
     const charts = [];
     const timers = [];
     let fetches = 0;
@@ -17,6 +20,7 @@ async function openDashboard(respond, { withChart = true } = {}) {
         before: (w) => {
             w.fetch = async (...args) => { fetches += 1; return respond(...args); };
             w.setInterval = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+            Object.defineProperty(w.navigator, 'onLine', { get: online, configurable: true });
             Object.defineProperty(w.document, 'visibilityState', { get: () => visibility, configurable: true });
             if (withChart) {
                 w.Chart = class {
@@ -111,4 +115,36 @@ test('refreshes every minute only while the tab is visible', async () => {
     assert.equal(page.charts.length, 1, 'the chart is updated, not drawn again');
     assert.equal(page.charts[0].updates, 1);
     page.close();
+});
+
+test('offline it keeps the last numbers and loads again when the network is back', async () => {
+    let online = true;
+    const page = await openDashboard(() => jsonResponse(STATS), { online: () => online });
+    const { window, document } = page;
+    const status = () => document.getElementById('updatedAt').textContent;
+    const timer = page.timers.find((t) => t.ms === 60000);
+    assert.equal(page.fetches(), 1);
+
+    online = false;
+    window.dispatchEvent(new window.Event('offline'));
+    timer.fn();
+    await wait(30);
+    assert.equal(page.fetches(), 1, 'no request while offline');
+    assert.match(status(), /^Mất mạng · đang hiện số liệu lúc \d{2}:\d{2} · sẽ tự tải lại khi có mạng$/);
+    assert.ok(document.getElementById('errorBox').classList.contains('d-none'), 'no red error');
+    assert.equal(document.querySelector('[data-stat="totalTitles"]').textContent, '1.250', 'last numbers stay');
+
+    online = true;
+    window.dispatchEvent(new window.Event('online'));
+    await wait(30);
+    assert.equal(page.fetches(), 2, 'loads by itself when the connection returns');
+    assert.match(status(), /^Cập nhật lúc/);
+    page.close();
+
+    online = false;
+    const offlinePage = await openDashboard(() => jsonResponse(STATS), { online: () => online });
+    assert.equal(offlinePage.fetches(), 0);
+    assert.equal(offlinePage.document.querySelector('[data-stat="overdueLoans"]').textContent, '—');
+    assert.equal(offlinePage.document.getElementById('updatedAt').textContent, 'Mất mạng · sẽ tự tải số liệu khi có mạng');
+    offlinePage.close();
 });
