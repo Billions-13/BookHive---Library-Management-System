@@ -37,6 +37,32 @@ Under the application service, open **Settings → Networking** and generate a d
 
 The reminder job (08:00 Vietnam time) e-mails readers whose loans are due within two days or overdue. To turn it on, add `MAIL_ENABLED=true`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME` and `SMTP_PASSWORD`. With Gmail use `smtp.gmail.com`, port `587`, and an App Password instead of the account password. Demo accounts (`@bookhive.example.test`) are skipped on purpose; test with an account registered with a real address.
 
+### Testing the e-mail flow without sending real mail
+
+Use a test inbox such as [Mailtrap Email Testing](https://mailtrap.io/): it accepts every message and shows it in a web inbox instead of delivering it.
+
+1. Create a Mailtrap inbox and copy its SMTP settings (host `sandbox.smtp.mailtrap.io`, port `2525` or `587`, username, password) into the Railway variables above, with `MAIL_ENABLED=true`. Redeploy.
+2. Register a reader with any address that does **not** end in `.example.test`, for example `doc.gia.test@gmail.com`, and borrow a book with it.
+3. Make that loan due tomorrow so the job picks it up:
+
+   ```sql
+   UPDATE bookhive_db.loans l JOIN bookhive_db.users u ON u.id = l.user_id
+   SET l.due_date = CURRENT_DATE + INTERVAL 1 DAY
+   WHERE u.email = 'doc.gia.test@gmail.com' AND l.status = 'ACTIVE';
+   ```
+
+4. After 08:00 (Vietnam time) the next morning, the Mailtrap inbox shows one message per active loan, subject `BookHive loan due date`, and the database has a matching row:
+
+   ```sql
+   SELECT n.title, n.message, n.sent_at FROM bookhive_db.notifications n
+   JOIN bookhive_db.users u ON u.id = n.user_id
+   WHERE u.email = 'doc.gia.test@gmail.com' AND n.type = 'DUE_REMINDER';
+   ```
+
+5. Wait for the next run (or restart and wait again): no second e-mail is sent for the same loan and due date. Set the due date to yesterday to check the "overdue" message.
+
+Record the results (screenshots of the inbox and of the query) in the bug log of [TESTING.md](TESTING.md). The job time is fixed in `EmailReminderService`; [INTEGRATION-NOTES.md](INTEGRATION-NOTES.md) suggests making it configurable so the test does not have to wait for 08:00.
+
 ## 6. Check the deployment
 
 1. Import [BookHive.postman_collection.json](BookHive.postman_collection.json) into Postman, set the collection variable `baseUrl` to the public URL, and run the collection. Every request has tests; all should pass.
