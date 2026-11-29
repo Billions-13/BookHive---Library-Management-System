@@ -14,6 +14,8 @@
  * - Book form: live preview of the cover image URL
  * - Category form: the slug is filled in from the Vietnamese name
  * - CSV import: extension, size, required columns and row count are checked before upload
+ * - Password fields get a "Hiện mật khẩu / Ẩn mật khẩu" button
+ * - Keyboard: "/" jumps to the page's search box, Esc clears the table quick filter
  * - A banner warns when the network connection drops; forms are not sent while offline
  * - window.BookHive.fetchJson(): fetch() with the CSRF token and Vietnamese error messages
  */
@@ -411,6 +413,75 @@
     }
 
     onReady(initCsvImport);
+
+    /* ---------- Password fields: show / hide what was typed ---------- */
+
+    function initPasswordToggles() {
+        document.querySelectorAll('input[type="password"]').forEach((input) => {
+            const button = document.createElement('button');
+            button.type = 'button'; // must never submit the form
+            button.className = 'bh-password-toggle btn btn-link btn-sm p-0 ms-2 align-baseline';
+            if (input.id) button.setAttribute('aria-controls', input.id);
+
+            const show = (visible) => {
+                input.type = visible ? 'text' : 'password';
+                button.textContent = visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+            };
+            button.addEventListener('click', () => show(input.type === 'password'));
+            // Send it as a password field again, so the browser still offers to save it.
+            if (input.form) input.form.addEventListener('submit', () => show(false));
+            show(false);
+
+            // Outside the <label>, or the button text would become part of the field's name.
+            (input.closest('label') || input).after(button);
+        });
+    }
+
+    onReady(initPasswordToggles);
+
+    /* ---------- Keyboard: "/" jumps to the search box ---------- */
+
+    const isTyping = (element) => element instanceof HTMLElement
+        && (element.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName));
+
+    /** The first text field of a GET (search) form; on pages without one, the table quick filter. */
+    function searchBox() {
+        const textFields = 'input:not([type]), input[type="text"], input[type="search"]';
+        for (const form of document.querySelectorAll('form')) {
+            if ((form.getAttribute('method') || 'get').toLowerCase() !== 'get') continue;
+            const field = Array.from(form.querySelectorAll(textFields)).find((f) => !f.disabled && !f.closest('[hidden]'));
+            if (field) return field;
+        }
+        return document.querySelector('.bh-table-filter input');
+    }
+
+    function initSearchShortcut() {
+        const box = searchBox();
+        if (box) {
+            box.setAttribute('aria-keyshortcuts', '/');
+            if (!box.title) box.title = 'Phím tắt: /';
+        }
+
+        document.addEventListener('keydown', (event) => {
+            const target = event.target;
+            // Esc empties the quick filter and shows every row again.
+            if (event.key === 'Escape' && target instanceof HTMLInputElement
+                && target.closest('.bh-table-filter') && target.value) {
+                target.value = '';
+                target.dispatchEvent(new Event('input', { bubbles: true }));
+                return;
+            }
+            if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+            if (isTyping(document.activeElement)) return; // the user is typing a "/" into a field
+            const field = searchBox();
+            if (!field) return;
+            event.preventDefault();
+            field.focus();
+            if (typeof field.select === 'function') field.select();
+        });
+    }
+
+    onReady(initSearchShortcut);
 
     /* ---------- Network: warn when the connection drops ---------- */
 

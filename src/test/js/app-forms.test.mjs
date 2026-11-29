@@ -175,3 +175,34 @@ test('one failing feature does not stop the others', async () => {
     assert.equal(document.getElementById('slug').value, 'van-hoc');
     close();
 });
+
+test('password fields get a show / hide button and are sent as passwords', async () => {
+    const { window, document, close } = await loadPage(`
+        <form method="post" action="/login"><label for="password">Password</label>
+            <input id="password" type="password" name="password" required><button type="submit">Login</button></form>
+        <form method="post" action="/my/password">
+            <p><label>Current password <input type="password" name="oldPassword"></label><span></span></p></form>`);
+    const toggles = document.querySelectorAll('.bh-password-toggle');
+    assert.equal(toggles.length, 2, 'one button per password field');
+    const [toggle, second] = toggles;
+    const field = document.getElementById('password');
+    assert.equal(toggle.type, 'button', 'does not submit the form');
+    assert.equal(toggle.getAttribute('aria-controls'), 'password');
+    assert.equal(toggle.textContent, 'Hiện mật khẩu');
+
+    toggle.click();
+    assert.equal(field.type, 'text');
+    assert.equal(toggle.textContent, 'Ẩn mật khẩu');
+    toggle.click();
+    assert.equal(field.type, 'password');
+    assert.equal(second.parentElement.tagName, 'P', 'placed after the label, not inside it');
+
+    toggle.click();
+    submit(window, field.form);
+    assert.equal(field.type, 'password', 'hidden again before sending');
+    assert.equal(toggle.textContent, 'Hiện mật khẩu');
+    await wait();
+    assert.ok(!toggle.disabled, 'only the submit button is locked');
+    assert.ok(field.form.querySelector('button[type=submit]').disabled);
+    close();
+});

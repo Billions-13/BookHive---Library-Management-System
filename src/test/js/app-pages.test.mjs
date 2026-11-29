@@ -126,3 +126,50 @@ test('CSV file is checked before upload', async () => {
     assert.match(info(), /khoảng 2 đầu sách/);
     close();
 });
+
+/** Presses a key on `target` and returns the event, to check whether the page used it. */
+function press(window, target, key, init = {}) {
+    const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+}
+
+const bookRows = (count) => Array.from({ length: count }, (_, i) => `<tr><td>${i + 1}</td><td>Sách số ${i + 1}</td></tr>`).join('');
+
+test('"/" jumps to the search box but never interrupts typing', async () => {
+    const { window, document, close } = await loadPage(`
+        <form method="post" action="/logout"><button>Logout</button></form>
+        <form action="/books" method="get"><select name="sort"><option>title</option></select>
+            <label>Title <input name="title" value="java"></label><button>Search</button></form>
+        <form method="post" action="/librarian/authors/new"><textarea id="bio" name="biography"></textarea></form>`);
+    const title = document.querySelector('input[name="title"]');
+    assert.equal(title.getAttribute('aria-keyshortcuts'), '/');
+    assert.equal(title.title, 'Phím tắt: /');
+
+    const event = press(window, document.body, '/');
+    assert.equal(document.activeElement, title);
+    assert.ok(event.defaultPrevented, 'the "/" is not typed into the search box');
+
+    const bio = document.getElementById('bio');
+    bio.focus();
+    assert.ok(!press(window, bio, '/').defaultPrevented, 'a "/" typed in a field stays there');
+    assert.equal(document.activeElement, bio);
+    bio.blur();
+    assert.ok(!press(window, document.body, '/', { ctrlKey: true }).defaultPrevented, 'Ctrl + / is left to the browser');
+    close();
+});
+
+test('without a search form "/" goes to the quick filter, and Esc clears it', async () => {
+    const { window, document, close } = await loadPage(`<table><tr><th>ID</th><th>Title</th></tr>${bookRows(6)}</table>`);
+    const filter = document.querySelector('.bh-table-filter input');
+    press(window, document.body, '/');
+    assert.equal(document.activeElement, filter);
+
+    const hidden = () => Array.from(document.querySelectorAll('tr')).filter((row) => row.hidden).length;
+    type(window, filter, 'so 3');
+    assert.equal(hidden(), 5);
+    press(window, filter, 'Escape');
+    assert.equal(filter.value, '');
+    assert.equal(hidden(), 0, 'every row is shown again');
+    close();
+});
