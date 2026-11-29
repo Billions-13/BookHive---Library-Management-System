@@ -78,7 +78,7 @@ Record the results (screenshots of the inbox and of the query) in the bug log of
    Every request has tests; the run must end with 0 failures. Run it again after each redeploy.
 2. In the browser, with the demo accounts from the README (password `BookHiveDemo!2026`):
    - [ ] Home page and catalog load over HTTPS
-   - [ ] Each role sees only its own pages (a student gets HTTP 403 on `/librarian/loans`)
+   - [ ] Each role sees only its own pages (a student gets HTTP 403 on `/librarian/loans`, a librarian on `/admin/users`)
    - [ ] Borrow, reserve, return late (a fine appears) and resolve the fine
    - [ ] Receive a batch, change a copy status, import and export CSV
    - [ ] `/librarian/dashboard.html` shows the numbers and the chart

@@ -8,7 +8,7 @@ Member 3 collects test results and bugs; backend bugs go to Member 1, interface 
 | --- | --- | --- | --- |
 | Browser JavaScript | `node:test` + jsdom | [src/test/js](../src/test/js) | yes (`js-tests`) |
 | Spring context with MySQL | JUnit | [src/test/java](../src/test/java) | yes (`integration`) |
-| HTTP flows, access rules, CSV export, paging | Postman / Newman | [BookHive.postman_collection.json](BookHive.postman_collection.json) | yes (`integration`) |
+| HTTP flows, access rules (student, librarian, admin), CSV export, paging | Postman / Newman | [BookHive.postman_collection.json](BookHive.postman_collection.json) | yes (`integration`) |
 | Business scenarios | Manual, in the browser | [TEST_CASES.md](TEST_CASES.md) and the list below | no |
 
 ## JavaScript tests
@@ -21,15 +21,17 @@ npm test
 
 The tests load HTML shaped like the Thymeleaf templates into jsdom and run the real files from `src/main/resources/static/js`:
 
-- `app-forms.test.mjs`: Vietnamese validation messages, password confirmation, confirmation questions per URL, button lock while sending, offline guard, `fetchJson`, error isolation
-- `app-pages.test.mjs`: search options kept after a search, table quick filter, cover preview, category slug, CSV check
-- `dashboard.test.mjs`: `/librarian/dashboard.html` with a fake `/api/stats` and Chart.js
+- `app-forms.test.mjs`: Vietnamese validation messages, password confirmation, confirmation questions per URL, button lock while sending, offline guard, `fetchJson`, error isolation, show / hide password
+- `app-pages.test.mjs`: search options kept after a search, table quick filter, cover preview, category slug, CSV check, the `/` and Esc keys
+- `dashboard.test.mjs`: `/librarian/dashboard.html` with a fake `/api/stats` and Chart.js, including a dropped connection
 
 ## Postman and Newman
 
 1. Start BookHive with the demo data (`database/seed-data.sql`).
 2. In Postman, import the collection and an environment from [docs/postman](postman): `BookHive-local` for `http://localhost:8080`, `BookHive-railway` for the deployed site (set its real domain first).
 3. Run the whole collection in order. Each request has tests; the run must end with 0 failed.
+
+The folders sign in as the demo librarian, student and admin in turn and check what each role may open: a student gets HTTP 403 on librarian and admin pages, a librarian gets 403 on `/admin/users`, and the admin can search and filter users and also use the librarian pages.
 
 From the command line:
 
@@ -67,6 +69,9 @@ The pages must load `/js/app.js` (see [INTEGRATION-NOTES.md](INTEGRATION-NOTES.m
 | J10 | DevTools → Network → Offline, then submit any form | Yellow banner at the top; the form is not sent; going online hides the banner |
 | J11 | Open `/librarian/dashboard.html`, wait one minute | Numbers and chart load; "Cập nhật lúc …" changes after a minute |
 | J12 | Double-click any POST button | Only one request is sent; the button shows "Đang xử lý..." |
+| J13 | On the sign-in page, type a password and press **Hiện mật khẩu**, then sign in | The password becomes readable and the button reads "Ẩn mật khẩu"; the browser still offers to save the password |
+| J14 | On the catalog, press `/`; on the loans page type in the quick filter, then press Esc | `/` puts the cursor in the Title box; Esc empties the filter and shows every row; `/` typed inside a field stays in the field |
+| J15 | Open `/librarian/dashboard.html`, switch DevTools → Network to Offline for a minute, then back online | The numbers stay, the status reads "Mất mạng · đang hiện số liệu lúc …", no red error; they reload by themselves once online |
 
 ## Bug log
 

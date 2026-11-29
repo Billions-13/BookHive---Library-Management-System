@@ -8,10 +8,10 @@ What Member 3 has added, and the small changes the other members need to make so
 | --- | --- |
 | [Dockerfile](../Dockerfile), [.dockerignore](../.dockerignore), [railway.json](../railway.json) | Build and deploy on Railway |
 | [static/js/app.js](../src/main/resources/static/js/app.js) | Shared JavaScript for every page (features below) |
-| [static/librarian/dashboard.html](../src/main/resources/static/librarian/dashboard.html), [static/js/dashboard.js](../src/main/resources/static/js/dashboard.js) | Chart.js statistics page at `/librarian/dashboard.html`, based on `GET /api/stats`, refreshed every minute |
-| [src/test/js](../src/test/js) | 20 automated JavaScript tests (`npm test`) |
+| [static/librarian/dashboard.html](../src/main/resources/static/librarian/dashboard.html), [static/js/dashboard.js](../src/main/resources/static/js/dashboard.js) | Chart.js statistics page at `/librarian/dashboard.html`, based on `GET /api/stats`, refreshed every minute, waits for the network when offline |
+| [src/test/js](../src/test/js) | 24 automated JavaScript tests (`npm test`) |
 | [.github/workflows/ci.yml](../.github/workflows/ci.yml) | CI: build, JavaScript tests, MySQL + Postman integration run |
-| [docs/BookHive.postman_collection.json](BookHive.postman_collection.json), [docs/postman](postman) | Postman tests (public pages, sign-in, librarian and student access, statistics, CSV export, paging) and environments |
+| [docs/BookHive.postman_collection.json](BookHive.postman_collection.json), [docs/postman](postman) | Postman tests (public pages, sign-in, librarian, student and admin access, statistics, CSV export, paging) and environments |
 | [scripts/backup-db.ps1](../scripts/backup-db.ps1), [scripts/backup-db.sh](../scripts/backup-db.sh) | Database backup |
 | [DEPLOYMENT.md](DEPLOYMENT.md), [TESTING.md](TESTING.md) | Deployment steps, e-mail flow test, how to test, bug log |
 
@@ -24,6 +24,8 @@ What Member 3 has added, and the small changes the other members need to make so
 - Tables with 5 or more rows get a quick filter that ignores Vietnamese accents
 - Book form: cover image preview; category form: slug generated from the name
 - CSV import: file checked (extension, size, columns, rows) before upload
+- Password fields: a **Hiện mật khẩu / Ẩn mật khẩu** button (sign-in, register, change password, admin user form)
+- Keyboard: `/` jumps to the search box of the page (or to the table quick filter), Esc clears the quick filter
 - Banner when the network drops; forms are not sent while offline
 - `BookHive.fetchJson()` for pages that call the JSON API
 
