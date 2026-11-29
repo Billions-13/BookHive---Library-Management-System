@@ -453,11 +453,11 @@
       "name": "4. Đăng xuất",
       "item": [
         {
-          "name": "Trang chủ (lấy CSRF token mới sau đăng nhập)",
+          "name": "Mở lại trang đăng nhập (lấy CSRF token để đăng xuất)",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/"
+            "url": "{{baseUrl}}/login"
           },
           "event": [
             {
@@ -722,11 +722,11 @@
           }
         },
         {
-          "name": "Trang chủ (lấy CSRF token để đăng xuất)",
+          "name": "Mở lại trang đăng nhập (lấy CSRF token để đăng xuất)",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/"
+            "url": "{{baseUrl}}/login"
           },
           "event": [
             {

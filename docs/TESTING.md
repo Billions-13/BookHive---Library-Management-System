@@ -47,7 +47,7 @@ Five wrong passwords in a row lock an account for 15 minutes; the collection use
 - `js-tests`: `npm ci && npm test`.
 - `integration`: MySQL 8 with the schema and demo data, `mvn verify`, then the Postman collection against the running jar.
 
-Results are in the repository's **Actions** tab; open a failed job to see the step and, for `integration`, the application log printed at the end.
+Results are in the repository's **Actions** tab; open a failed job to see the step and, for `integration`, the application log printed at the end. Failed Postman checks are also listed as annotations on the run's summary page (request name, check, message).
 
 ## Manual checks for the JavaScript features
 

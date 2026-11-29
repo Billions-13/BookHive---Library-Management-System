@@ -92,7 +92,23 @@ jobs:
           done
           echo "BookHive did not start"; exit 1
       - name: Postman collection (Newman)
-        run: npx --yes newman@6 run docs/BookHive.postman_collection.json --env-var baseUrl=http://localhost:8080
+        run: >-
+          npx --yes newman@6 run docs/BookHive.postman_collection.json
+          --env-var baseUrl=http://localhost:8080
+          --reporters cli,json --reporter-json-export newman-report.json
+      # Each failed check becomes an annotation on the run's summary page, readable without opening the log.
+      - name: Postman failures as annotations
+        if: failure()
+        run: |
+          [ -f newman-report.json ] || exit 0
+          node -e '
+            const escape = (s) => String(s).replace(/%/g, "%25")
+              .split(String.fromCharCode(13)).join("%0D").split(String.fromCharCode(10)).join("%0A");
+            for (const f of require("./newman-report.json").run.failures) {
+              const request = (f.source && f.source.name) || "?";
+              const check = f.error.test || f.error.name;
+              console.log("::error title=Postman::" + escape(request + " › " + check + ": " + f.error.message));
+            }'
       - name: Application log
         if: always()
         run: tail -n 200 app.log || true
