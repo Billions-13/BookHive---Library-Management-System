@@ -79,5 +79,5 @@ Record the results (screenshots of the inbox and of the query) in the bug log of
 
 - **Logs:** the application service's **Logs** tab.
 - **Restarts:** the `/login` health check and the `ON_FAILURE` restart policy in railway.json.
-- **Backup** before the demo: `mysqldump -h <host> -P <port> -u <user> -p --databases bookhive_db > bookhive-backup.sql`
+- **Backup** before the demo and after important changes: copy the MySQL service's public `MYSQLHOST`, `MYSQLPORT` and `MYSQLUSER` into environment variables (or pass `-DbHost`, `-Port`, `-User`) and run [scripts/backup-db.ps1](../scripts/backup-db.ps1) on Windows or [scripts/backup-db.sh](../scripts/backup-db.sh) elsewhere. The dump goes to `backups/bookhive-<date>-<time>.sql`, a folder Git ignores. Restore with `mysql --host=<host> --port=<port> --user=<user> -p < <file>`.
 - **Rollback:** redeploy an earlier deployment from the **Deployments** tab.
