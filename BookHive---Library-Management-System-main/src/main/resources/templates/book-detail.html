@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi Tiết Sách - BookHive</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg bh-navbar sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-warning fs-4" th:href="@{/}" href="index.html">📚 BookHive</a>
+            <div class="d-flex gap-2">
+                <a th:href="@{/user-profile}" href="user-profile.html" class="btn btn-outline-warning text-dark fw-semibold">Tài khoản của tôi</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container my-5">
+        <div class="row g-4 bg-white p-4 rounded-4 shadow-sm">
+            <div class="col-md-4 text-center">
+                <div class="bh-book-cover rounded-3 mb-3" style="height: 280px; font-size: 5rem;">📖</div>
+                <span class="badge bg-success fs-6 px-3 py-2">Sẵn sàng cho mượn</span>
+            </div>
+            <div class="col-md-8">
+                <h2 class="fw-bold text-dark">Lập Trình Web Với Spring Boot & Thymeleaf</h2>
+                <p class="text-muted mb-2">Tác giả: <strong>Nguyễn Văn A</strong> | Thể loại: <strong>Công nghệ thông tin</strong></p>
+                <hr>
+                <h5 class="fw-bold">Mô tả sách:</h5>
+                <p class="text-secondary">
+                    Cuốn sách cung cấp kiến thức từ cơ bản đến nâng cao về phát triển ứng dụng Web Java với Spring Boot, Spring Security, MySQL và giao diện Thymeleaf. Phù hợp cho sinh viên ngành CNTT làm đồ án môn học.
+                </p>
+                <div class="mt-4 d-flex gap-3">
+                    <button class="btn btn-warning btn-lg fw-bold px-4">Mượn sách ngay</button>
+                    <a th:href="@{/book-list}" href="book-list.html" class="btn btn-outline-secondary btn-lg">Quay lại danh sách</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white border-top py-4 text-center text-muted small mt-auto">
+        <div class="container">© 2026 BookHive Library Management System.</div>
+    </footer>
+</body>
+</html>
