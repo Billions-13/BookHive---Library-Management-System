@@ -73,10 +73,25 @@ The pages must load `/js/app.js` (see [INTEGRATION-NOTES.md](INTEGRATION-NOTES.m
 | J14 | On the catalog, press `/`; on the loans page type in the quick filter, then press Esc | `/` puts the cursor in the Title box; Esc empties the filter and shows every row; `/` typed inside a field stays in the field |
 | J15 | Open `/librarian/dashboard.html`, switch DevTools → Network to Offline for a minute, then back online | The numbers stay, the status reads "Mất mạng · đang hiện số liệu lúc …", no red error; they reload by themselves once online |
 
+## Test run, 1 December 2026
+
+`full---project` at `2b9bebc` (the same code as `feature/mem3`), run locally with MySQL 8.0.45 loaded from `schema.sql` and `seed-data.sql`, JDK 23 and the `dev` profile.
+
+| Check | Result |
+| --- | --- |
+| JavaScript tests (`npm test`) | 24 / 24 passed |
+| Postman collection with Newman against the local app | 39 requests, 72 checks, 0 failed |
+| Every page and static file opened as guest, student, librarian and admin (40 in all) | Each returns 200, or is refused (302 to sign-in, or 403) where the role has no access |
+| GitHub Actions on `full---project` | `build`, `js-tests` and `integration` green |
+
 ## Bug log
 
 Copy this table into the report and keep one row per problem found.
 
 | ID | Date | Page / feature | Steps to reproduce | Expected | Actual | Severity | Owner | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| B01 | | | | | | High / Medium / Low | Member 1 / 2 / 3 | Open / Fixed / Won't fix |
+| B01 | 2026-12-01 | All pages except the home page | Open `/books`, `/login` or `/librarian/loans` | The same look as the home page | Only `index.html` links `/css/style.css`; the other templates show unstyled HTML | Medium | Member 2 | Open |
+| B02 | 2026-12-01 | Shared JavaScript | View the source of any page except `/librarian/dashboard.html` | `/js/app.js` is loaded | Not loaded, so confirmations, quick filters, the password button and the other `app.js` features do not run (see [INTEGRATION-NOTES.md](INTEGRATION-NOTES.md)) | Medium | Member 2 | Open |
+| B03 | 2026-12-01 | Access denied | Sign in as a student and open `/librarian/loans` | A Vietnamese "no permission" page, for example `templates/error/403.html`, which Spring Boot uses automatically | Spring's English "Whitelabel Error Page" (status 403) | Low | Member 1 | Open |
+| B04 | 2026-12-01 | Templates pushed to `main` on 30 November | Look for `book-detail.html`, `book-list.html` and `user-profile.html` | In `src/main/resources/templates` and used by the controllers | Added under `BookHive---Library-Management-System-main/src/main/resources/templates/`, outside the application, so they are not used | Medium | Member 2 / Member 1 | Open |
+| B05 | 2026-11-30 | Postman collection (CI `integration` job) | Run the collection | Signing out works in every folder | The CSRF token for signing out was read from the home page, which has no POST form, so signing out failed | High | Member 3 | Fixed in `d08dc98` |
