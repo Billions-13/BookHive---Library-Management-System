@@ -437,25 +437,66 @@
     /* ---------- Password fields: show / hide what was typed ---------- */
 
     function initPasswordToggles() {
-        document.querySelectorAll('input[type="password"]').forEach((input) => {
-            const button = document.createElement('button');
-            button.type = 'button'; // must never submit the form
-            button.className = 'bh-password-toggle btn btn-link btn-sm p-0 ms-2 align-baseline';
-            if (input.id) button.setAttribute('aria-controls', input.id);
+    const eye = `
+        <svg width="21" height="21" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7
+                     -3.5 7-10 7-10-7-10-7z"/>
+            <circle cx="12" cy="12" r="3"/>
+        </svg>`;
 
-            const show = (visible) => {
-                input.type = visible ? 'text' : 'password';
-                button.textContent = visible ? 'Hide password' : 'Show password';
-            };
-            button.addEventListener('click', () => show(input.type === 'password'));
-            // Send it as a password field again, so the browser still offers to save it.
-            if (input.form) input.form.addEventListener('submit', () => show(false));
-            show(false);
+    const eyeOff = `
+        <svg width="21" height="21" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7
+                     -3.5 7-10 7-10-7-10-7z"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M3 3l18 18"/>
+        </svg>`;
 
-            // Outside the <label>, or the button text would become part of the field's name.
-            (input.closest('label') || input).after(button);
+    document.querySelectorAll('input[type="password"]').forEach((input) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'bh-password-toggle';
+
+        if (input.id) {
+            button.setAttribute('aria-controls', input.id);
+        }
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'bh-password-field';
+
+        const field = input.closest('label') || input;
+        field.before(wrapper);
+        wrapper.append(field, button);
+
+        const show = (visible) => {
+            input.type = visible ? 'text' : 'password';
+            button.innerHTML = visible ? eyeOff : eye;
+
+            const description = visible
+                ? 'Hide password'
+                : 'Show password';
+
+            button.title = description;
+            button.setAttribute('aria-label', description);
+        };
+
+        button.addEventListener('click', () => {
+            show(input.type === 'password');
         });
-    }
+
+        if (input.form) {
+            input.form.addEventListener('submit', () => show(false));
+        }
+
+        show(false);
+    });
+}
 
     onReady(initPasswordToggles);
 

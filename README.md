@@ -618,7 +618,7 @@ The application supports different screen sizes, including:
 
 The responsive interface provides adaptive navigation, readable content, accessible controls, and scrollable data tables.
 
-![BookHive Mobile Interface](docs/images/mobile.png)
+![BookHive Mobile Interface](docs/images/mobile.jpg)
 
 ## 16. Team Contributions
 

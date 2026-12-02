@@ -718,3 +718,49 @@ body {
         display: none;
     }
 }
+
+/* Password visibility icon */
+
+.bh-password-field {
+    position: relative;
+    display: flow-root;
+    margin-bottom: .7rem;
+}
+
+.bh-password-field input:not([type="hidden"]):not([type="checkbox"]) {
+    padding-right: 45px;
+    margin-bottom: 0;
+}
+
+.bh-password-field .bh-password-toggle {
+    position: absolute;
+    right: 8px;
+    bottom: 0;
+
+    width: 36px;
+    height: 40px;
+    padding: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: transparent;
+    border: none;
+    color: #777;
+    box-shadow: none;
+}
+
+.bh-password-field .bh-password-toggle:hover {
+    background: transparent;
+    color: #315e49;
+    box-shadow: none;
+}
+
+.bh-password-toggle svg {
+    flex-shrink: 0;
+}
+
+.bh-password-field input::-ms-reveal {
+    display: none;
+}
