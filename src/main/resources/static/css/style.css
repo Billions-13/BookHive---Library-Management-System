@@ -202,7 +202,7 @@ tr:last-child td { border-bottom: 0; }
 td button, td input, td select { font-size: .875rem; }
 td form { display: inline-block; }
 td input, td select { margin: .2rem 0; }
-.bh-table-filter { max-width: 30rem; margin-bottom: .75rem; }
+.bh-table-filter { max-width: 30rem; margin-bottom: .75rem; padding: 10px 16px 0; }
 .detail-grid { grid-template-columns: minmax(150px, 250px) minmax(0, 1fr); }
 .cover img { display: block; width: 100%; border-radius: .5rem; }
 .cover-type { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; min-height: 240px; background: linear-gradient(145deg, #fff3bf, #ffe066); padding: 1rem; border-radius: .5rem; overflow-wrap: anywhere; }
