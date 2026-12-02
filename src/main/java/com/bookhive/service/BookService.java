@@ -17,6 +17,8 @@ import java.util.*;
 @RequiredArgsConstructor
 public class BookService {
     private final BookRepository books;
+    private final BookCoverService covers;
+    private final FineRepository fines;
     private final AuthorRepository authors;
     private final ReservationRepository reservations;
     private final CategoryRepository categories;
@@ -27,13 +29,9 @@ public class BookService {
     @Transactional(readOnly = true)
     public Page<BookRow> search(String title, String isbn, String author, String category,
                  String publisher, String language, Integer year, int page, int size, String sort,
-                 String direction) {
-        if (!List.of(10, 20, 50, 100).contains(size)) size = 10;
-        page = Math.max(0, page);
-        if (!Set.of("title", "isbn", "publicationYear", "publisher", "id").contains(sort)) sort = "title";
-        Sort.Order order = "desc".equalsIgnoreCase(direction)
-            ? Sort.Order.desc(sort) : Sort.Order.asc(sort);
-        Pageable pageable = PageRequest.of(page, size, Sort.by(order, Sort.Order.asc("id")));
+                 String direction, String thenBy) {
+        Pageable pageable = SearchPaging.of(page, size, sort, direction, thenBy,
+            Set.of("title", "isbn", "publicationYear", "publisher", "id"), "title");
         Specification<Book> spec = (root, query, builder) -> {
             var predicates = new ArrayList<jakarta.persistence.criteria.Predicate>();
             predicates.add(builder.isTrue(root.get("active")));
@@ -84,15 +82,23 @@ public class BookService {
         Book b = findActive(id);
         return new BookDetails(b.getId(), b.getIsbn(), b.getTitle(), b.getEdition(),
             b.getPublisher(), b.getPublicationYear(), b.getLanguage(), b.getDescription(),
-            b.getCoverUrl(), b.getAuthors().stream().map(a -> a.getName()).sorted().toList(),
+            covers.url(id, b.getCoverUrl(), b.getIsbn()), b.getAuthors().stream().map(a -> a.getName()).sorted().toList(),
             b.getCategories().stream().map(c -> c.getName()).sorted().toList(),
             copies.countByBatchBookId(id), copies.countByBatchBookIdAndStatus(id, CopyStatus.AVAILABLE),
             copies.countByBatchBookIdAndStatus(id, CopyStatus.BORROWED),
-            copies.countByBatchBookIdAndStatus(id, CopyStatus.DAMAGED));
+            copies.countByBatchBookIdAndStatus(id, CopyStatus.DAMAGED),
+            copies.countByBatchBookIdAndStatus(id, CopyStatus.RESERVED),
+            copies.countByBatchBookIdAndStatus(id, CopyStatus.LOST),
+            copies.countByBatchBookIdAndStatus(id, CopyStatus.DISCARDED));
     }
     @Transactional(readOnly = true)
+    public List<BookRow> featured() {
+        return books.findTop3ByActiveTrueOrderByIdDesc().stream().map(this::toRow).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<BookRow> exportAll() {
-        return books.findAllById(books.findAll().stream().filter(Book::isActive).map(Book::getId).toList())
+        return books.findByActiveTrueOrderByTitleAscIdAsc()
             .stream().map(this::toRow).toList();
     }
     @Transactional(readOnly = true)
@@ -113,13 +119,14 @@ public class BookService {
         if (books.existsByIsbn(isbn)) throw new IllegalArgumentException("ISBN already exists");
         Book b = new Book();
         apply(b, f); books.saveAndFlush(b);
+        covers.update(b.getId(), f.getCoverFile(), false);
         audit.log(current.requireUser(), "BOOK_CREATED", "Book", b.getId(), b.getIsbn());
         return b.getId();
     }
     @Transactional
     public void edit(Long id, BookForm f) {
         validate(f);
-        Book b = findActive(id);
+        Book b = lockActive(id);
         if (copies.countByBatchBookId(id) > 0 &&
             (!b.getIsbn().equals(f.getIsbn().trim()) ||
              !java.util.Objects.equals(b.getEdition(), f.getEdition())))
@@ -127,11 +134,12 @@ public class BookService {
         if (books.existsByIsbnAndIdNot(f.getIsbn().trim(), id))
             throw new IllegalArgumentException("ISBN already exists");
         apply(b, f);
+        covers.update(id, f.getCoverFile(), f.isRemoveCover());
         audit.log(current.requireUser(), "BOOK_UPDATED", "Book", b.getId(), b.getIsbn());
     }
     @Transactional
     public void archive(Long id) {
-        Book b = findActive(id);
+        Book b = lockActive(id);
         if (copies.countByBatchBookIdAndStatus(id, CopyStatus.BORROWED) > 0 ||
             copies.countByBatchBookIdAndStatus(id, CopyStatus.RESERVED) > 0 ||
             reservations.existsByBookIdAndStatusIn(id, java.util.List.of(
@@ -139,6 +147,8 @@ public class BookService {
                 com.bookhive.enums.ReservationStatus.REQUESTED,
                 com.bookhive.enums.ReservationStatus.READY)))
             throw new IllegalArgumentException("Cannot archive a book with active loans/holds/reservations");
+        if (fines.existsByLoanCopyBatchBookIdAndStatus(id, com.bookhive.enums.FineStatus.UNPAID))
+            throw new IllegalArgumentException("Resolve the open fines for this title before archiving it.");
         b.setActive(false);
         audit.log(current.requireUser(), "BOOK_ARCHIVED", "Book", id, b.getIsbn());
     }
@@ -148,6 +158,25 @@ public class BookService {
         if (!b.isActive()) throw new NotFoundException("Book is archived");
         return b;
     }
+    @Transactional(readOnly = true)
+    public Page<Book> archived(int page) {
+        return books.findByActiveFalse(PageRequest.of(Math.max(0, page), 20, Sort.by("title", "id")));
+    }
+
+    @Transactional
+    public void restore(Long id) {
+        var book = books.lockById(id).orElseThrow(() -> new NotFoundException("Book not found"));
+        if (book.isActive()) throw new IllegalArgumentException("This book is already in the catalog.");
+        book.setActive(true);
+        audit.log(current.requireUser(), "BOOK_RESTORED", "Book", id, book.getIsbn());
+    }
+
+    private Book lockActive(Long id) {
+        Book book = books.lockById(id).orElseThrow(() -> new NotFoundException("Book not found"));
+        if (!book.isActive()) throw new NotFoundException("Book is archived");
+        return book;
+    }
+
     private void validate(BookForm f) {
         if (f.getIsbn() == null || f.getIsbn().isBlank() || f.getIsbn().length() > 20 ||
             f.getTitle() == null || f.getTitle().isBlank() || f.getTitle().length() > 255)
@@ -168,9 +197,14 @@ public class BookService {
         b.setEdition(f.getEdition()); b.setPublisher(f.getPublisher());
         b.setPublicationYear(f.getPublicationYear()); b.setLanguage(f.getLanguage());
         b.setDescription(f.getDescription()); b.setCoverUrl(f.getCoverUrl());
-        b.setAuthors(new java.util.HashSet<>(authors.findAllById(
-            f.getAuthorIds() == null ? java.util.List.of() : f.getAuthorIds())));
-        b.setCategories(new java.util.HashSet<>(categories.findAllById(
-            f.getCategoryIds() == null ? java.util.List.of() : f.getCategoryIds())));
+        var authorIds = new HashSet<>(f.getAuthorIds() == null ? List.<Long>of() : f.getAuthorIds());
+        var categoryIds = new HashSet<>(f.getCategoryIds() == null ? List.<Long>of() : f.getCategoryIds());
+        var selectedAuthors = authors.findAllById(authorIds);
+        var selectedCategories = categories.findAllById(categoryIds);
+        if (selectedAuthors.size() != authorIds.size() || selectedAuthors.stream().anyMatch(a -> !a.isActive())
+            || selectedCategories.size() != categoryIds.size() || selectedCategories.stream().anyMatch(c -> !c.isActive()))
+            throw new IllegalArgumentException("Select existing active authors and categories.");
+        b.setAuthors(new HashSet<>(selectedAuthors));
+        b.setCategories(new HashSet<>(selectedCategories));
     }
 }

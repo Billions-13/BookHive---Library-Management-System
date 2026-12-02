@@ -27,9 +27,32 @@ public class LoanService {
 
     @Transactional
     public Long borrow(Long bookId, Long readerId, User issuedBy) {
+        return issue(bookId, readerId, issuedBy, null);
+    }
+
+    @Transactional
+    public Long borrowScanned(String code, Long readerId, User issuedBy) {
+        String copyCode = normalizeCode(code);
+        Long bookId = copies.bookIdForCode(copyCode).orElseThrow(() -> new NotFoundException("Copy not found"));
+        return issue(bookId, readerId, issuedBy, copyCode);
+    }
+
+    @Transactional
+    public void returnScanned(String code, User actor) {
+        Loan loan = loans.findByCopyCopyCodeAndStatus(normalizeCode(code), LoanStatus.ACTIVE)
+            .orElseThrow(() -> new IllegalArgumentException("This copy has no active loan."));
+        returnCopy(loan.getId(), actor);
+    }
+
+    private String normalizeCode(String code) {
+        if (code == null || code.isBlank() || code.length() > 32) throw new IllegalArgumentException("Enter a copy code.");
+        return code.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private Long issue(Long bookId, Long readerId, User issuedBy, String code) {
         Book book = books.lockById(bookId).orElseThrow(() -> new NotFoundException("Book not found"));
         if (!book.isActive()) throw new IllegalArgumentException("Book is archived");
-        User reader = users.findById(readerId).orElseThrow(() -> new NotFoundException("Reader not found"));
+        User reader = users.lockById(readerId).orElseThrow(() -> new NotFoundException("Reader not found"));
         if (!reader.isEnabled()) throw new IllegalArgumentException("Reader is disabled");
         if (reader.getRole().getName() != RoleName.STUDENT &&
             reader.getRole().getName() != RoleName.LECTURER)
@@ -37,19 +60,27 @@ public class LoanService {
         if (loans.countByUserIdAndStatus(readerId, LoanStatus.ACTIVE) >= reader.getRole().getLoanLimit())
             throw new IllegalArgumentException("Loan limit reached");
         BookCopy copy;
+        queue.releaseExpired(bookId);
         var ready = queue.readyFor(bookId, readerId);
         if (ready.isPresent()) {
             Reservation r = ready.get();
             copy = copies.lockById(r.getCopy().getId())
                 .orElseThrow(() -> new NotFoundException("Copy not found"));
             if (copy.getStatus() != CopyStatus.RESERVED) throw new IllegalArgumentException("Hold is unavailable");
+            if (code != null && !code.equals(copy.getCopyCode()))
+                throw new IllegalArgumentException("Use the copy held for this reader: " + copy.getCopyCode());
             r.setStatus(ReservationStatus.FULFILLED);
             r.setHoldUntil(null);
         } else {
             if (queue.hasWaitingQueue(bookId))
                 throw new IllegalArgumentException("Existing reservation queue must be served first");
-            copy = copies.lockAvailable(bookId, CopyStatus.AVAILABLE, PageRequest.of(0, 1))
+            if (code != null) {
+                copy = copies.lockByCode(code).orElseThrow(() -> new NotFoundException("Copy not found"));
+                if (copy.getStatus() != CopyStatus.AVAILABLE) throw new IllegalArgumentException("This copy is unavailable.");
+            } else {
+                copy = copies.lockAvailable(bookId, CopyStatus.AVAILABLE, PageRequest.of(0, 1))
                 .stream().findFirst().orElseThrow(() -> new IllegalArgumentException("No copies available"));
+            }
         }
         copy.setStatus(CopyStatus.BORROWED);
         Loan loan = new Loan();
@@ -65,9 +96,8 @@ public class LoanService {
 
     @Transactional
     public void returnCopy(Long loanId, User returnedBy) {
-        Loan firstRead = loans.findById(loanId)
-            .orElseThrow(() -> new NotFoundException("Loan not found"));
-        books.lockById(firstRead.getCopy().getBatch().getBook().getId());
+        Long bookId = loans.bookIdForLoan(loanId).orElseThrow(() -> new NotFoundException("Loan not found"));
+        books.lockById(bookId);
         Loan loan = loans.lockById(loanId).orElseThrow(() -> new NotFoundException("Loan not found"));
         if (loan.getStatus() != LoanStatus.ACTIVE) throw new IllegalArgumentException("Loan already returned");
         BookCopy copy = copies.lockById(loan.getCopy().getId())

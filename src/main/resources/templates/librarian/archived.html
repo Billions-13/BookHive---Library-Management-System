@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Archived books')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>Archived books</nav>
+<h1>Archived books</h1><p>Restore a title to list it in the public catalog with its existing inventory and history.</p>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>Title</th><th>ISBN</th><th>Action</th></tr></thead><tbody>
+<tr th:each="b : ${archived.content}"><td th:text="${b.title}"></td><td th:text="${b.isbn}"></td><td>
+<form th:action="@{/librarian/books/{id}/restore(id=${b.id})}" method="post"><button>Restore title</button></form></td></tr></tbody></table></div>
+<p th:if="${archived.empty}">No archived titles.</p><p class="actions">
+<a th:if="${archived.hasPrevious()}" th:href="@{/librarian/books/archived(page=${archived.number-1})}">Previous</a>
+<a th:if="${archived.hasNext()}" th:href="@{/librarian/books/archived(page=${archived.number+1})}">Next</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

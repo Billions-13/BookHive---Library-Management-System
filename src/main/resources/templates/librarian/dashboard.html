@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>Dashboard</nav>
+<div class="section-title"><h1>Library dashboard</h1><button id="refreshButton" type="button">Refresh</button></div>
+<p id="updatedAt" role="status">Loading statistics…</p><div id="errorBox" role="alert" class="notice error d-none"></div>
+<div class="metrics"><div><span>Active titles</span><strong data-stat="totalTitles">…</strong></div>
+<div><span>Available copies</span><strong data-stat="availableCopies">…</strong></div>
+<div><span>Copies on loan</span><strong data-stat="borrowedCopies">…</strong></div>
+<div><span>Overdue loans</span><strong data-stat="overdueLoans">…</strong></div>
+</div><div class="charts"><section><h2>Copy circulation</h2><div class="chart-box"><canvas id="circulationChart" role="img" aria-label="Copy circulation"></canvas></div><details><summary>View data table</summary><table data-no-filter id="circulationTable"></table></details></section>
+<section><h2>Loans by month</h2><div class="chart-box"><canvas id="trendChart" role="img" aria-label="Loans by month"></canvas></div><details><summary>View data table</summary><table data-no-filter id="trendTable"></table></details></section>
+<section><h2>Most borrowed titles</h2><div class="chart-box"><canvas id="popularChart" role="img" aria-label="Most borrowed titles"></canvas></div><details><summary>View data table</summary><table data-no-filter id="popularTable"></table></details></section>
+</div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/vendor/chart.umd.js}" defer></script>
+<script th:src="@{/js/dashboard.js}" defer></script>
+</body>
+</html>

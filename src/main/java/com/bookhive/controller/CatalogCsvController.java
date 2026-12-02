@@ -14,6 +14,14 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class CatalogCsvController {
     private final CatalogCsvService csv;
+    private final com.bookhive.service.BookService books;
+
+    @GetMapping(value = "/export.json", produces = "application/json")
+    @ResponseBody
+    public ResponseEntity<java.util.List<com.bookhive.dto.BookRow>> exportJson() {
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=bookhive-catalog.json")
+            .body(books.exportAll());
+    }
 
     @GetMapping("/csv")
     public String page() { return "librarian/csv"; }

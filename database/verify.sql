@@ -1,6 +1,6 @@
 USE bookhive_db;
 
--- 1. EXPECTED: 14 tables, 50+ columns, at least 2 many-to-many junction tables.
+-- 1. EXPECTED: 15 tables, 50+ columns, at least 2 many-to-many junction tables.
 SELECT COUNT(*) AS total_tables FROM information_schema.tables
  WHERE table_schema='bookhive_db' AND table_type='BASE TABLE';
 SELECT COUNT(*) AS total_columns FROM information_schema.columns
@@ -22,6 +22,7 @@ SELECT 'loans',COUNT(*) FROM loans UNION ALL
 SELECT 'reservations',COUNT(*) FROM reservations UNION ALL
 SELECT 'fines',COUNT(*) FROM fines UNION ALL
 SELECT 'notifications',COUNT(*) FROM notifications UNION ALL
+SELECT 'book_covers',COUNT(*) FROM book_covers UNION ALL
 SELECT 'audit_logs',COUNT(*) FROM audit_logs;
 
 -- 3. Books with author/category, per-copy inventory and out-of-stock status.

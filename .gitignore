@@ -13,3 +13,11 @@ target/
 .env
 .env.*
 !.env.example
+
+# Local editors, dependencies, branch snapshots, backups and student workspaces
+.vscode/
+node_modules/
+backups/
+_branch_versions/
+*.zip
+.DS_Store

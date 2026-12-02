@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/stats")
+@RequestMapping({"/api/stats", "/api/v1/stats"})
 @RequiredArgsConstructor
 public class DashboardApiController {
 

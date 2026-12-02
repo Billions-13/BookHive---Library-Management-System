@@ -3,26 +3,9 @@
 This design follows the University Library Management System final project brief on pages 2–4 and the checklist on pages 8–9.
 
 - MySQL 8.0.16 or later, with the `utf8mb4` character set and the InnoDB storage engine.
-- The schema has 14 tables, including two junction tables with composite primary keys, `book_authors` and `book_categories`.
-- The catalog includes 31 published IT titles compiled from publisher and catalog sources. The library holdings, users, and transactions are simulated.
-- The sample data contains 615 records across the 14 tables.
-
-| Table | Sample records |
-| --- | ---: |
-| `roles` | 4 |
-| `users` | 28 |
-| `authors` | 53 |
-| `categories` | 14 |
-| `books` | 31 |
-| `book_authors` | 55 |
-| `book_categories` | 55 |
-| `book_batches` | 38 |
-| `book_copies` | 190 |
-| `loans` | 48 |
-| `reservations` | 19 |
-| `fines` | 12 |
-| `notifications` | 22 |
-| `audit_logs` | 46 |
+- The 15 tables include two many-to-many junction tables and a one-to-zero-or-one cover image. The cover table uses the book key as its primary and foreign key. Its payload and last-update timestamp depend on that key.
+- A fresh seed loads 31 published titles from catalog_sources.csv and 90 explicitly fictional campus course packs. Users, holdings and transactions are simulated.
+- Fresh counts include 121 titles, 118 users, 143 authors, 128 batches, 370 physical copies and 138 loans. Run verify.sql for all table counts and integrity checks.
 
 ## Third normal form (3NF)
 
@@ -48,7 +31,7 @@ This design follows the University Library Management System final project brief
 2. Connect to MySQL 8 with an account authorized to create databases and tables. Use a fresh development database for the sample records, which have fixed IDs. Back up existing development data before running scripts against it.
 3. Open [schema.sql](schema.sql) and click **Execute** (the lightning icon).
 4. Open [seed-data.sql](seed-data.sql) and click **Execute**. Run it once on a fresh schema.
-5. Run [verify.sql](verify.sql). Expect 14 tables, more than 50 columns, and more than 100 records in total. The queries that detect data integrity issues should return zero rows.
+5. Run [verify.sql](verify.sql). Expect 15 tables and 108 columns on a fresh schema. The queries that detect data integrity issues should return zero rows.
 6. Configure Spring Boot with `DB_URL=jdbc:mysql://localhost:3306/bookhive_db` and the MySQL credentials `DB_USERNAME` and `DB_PASSWORD`. Keep `spring.jpa.hibernate.ddl-auto=validate` so Hibernate validates the schema defined by SQL.
 
 ## Local demo accounts
@@ -62,20 +45,20 @@ This design follows the University Library Management System final project brief
 
 The shared password for local demonstration is `BookHiveDemo!2026`. The seed script stores its BCrypt hash. For email reminder tests, use a real test mailbox. The `example.test` addresses are placeholders.
 
-Provision separate production accounts and credentials before deploying to Railway or another host. If deployment automation uses `ADMIN_EMAIL` and `ADMIN_PASSWORD` to provision an administrator, supply them through environment variables.
+Provision separate production accounts and credentials before deploying to Railway or another host. See the deployment guide for the four demonstration accounts.
 
 ## Catalog sources and sample data
 
 - [catalog_sources.csv](catalog_sources.csv) lists references for titles, ISBNs, and editions.
 - Publication years come from catalog sources where available. Print and ebook formats may have different dates and ISBNs. Verify the edition when cataloging a physical copy.
 - Data in `users`, `book_batches`, `book_copies`, `loans`, `reservations`, `fines`, `notifications`, and `audit_logs` is simulated.
-- The sample `cover_url` values are `NULL` until the team identifies stable image URLs with verified usage rights. Member 2 can add approved covers during UI development.
+- Seeded titles use a typographic cover by default. Staff can set an external image URL or upload a JPEG/PNG that is decoded, resized and stored in `book_covers`.
 - Let the SQL scripts create the tables and use Hibernate schema validation for the application.
 
 ## Database files
 
 - [schema.sql](schema.sql) defines tables, primary and foreign keys, unique and check constraints, and indexes.
 - [seed-data.sql](seed-data.sql) inserts published IT titles and sample operational data.
-- [erd.mmd](erd.mmd) contains the Mermaid ER diagram for all 14 tables.
+- [erd.mmd](erd.mmd) contains the Mermaid ER diagram for all 15 tables.
 - [verify.sql](verify.sql) contains aggregate and data integrity queries.
 - [catalog_sources.csv](catalog_sources.csv) records the sources for the catalog data.

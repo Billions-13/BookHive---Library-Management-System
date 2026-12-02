@@ -49,7 +49,7 @@ test('tables with 5+ rows get a quick filter that ignores accents', async () => 
     type(window, input, 'duc');
     assert.equal(visible(), 2, '"duc" matches both Đức rows');
     assert.ok(!document.getElementById('loans').rows[0].hidden, 'header row stays');
-    assert.equal(boxes[0].querySelector('div').textContent, 'Đang hiện 2/5 dòng');
+    assert.equal(boxes[0].querySelector('div').textContent, 'Showing 2/5 rows');
     type(window, input, '');
     assert.equal(visible(), 5);
     close();
@@ -66,14 +66,14 @@ test('book form previews the cover image URL', async () => {
     const input = document.getElementById('coverUrl');
     type(window, input, 'ftp://example/x.png');
     await wait(450);
-    assert.match(note.textContent, /^Link ảnh phải bắt đầu/);
+    assert.match(note.textContent, /^The image URL must start/);
 
     type(window, input, 'https://covers.example/new.jpg');
     await wait(450);
     img.dispatchEvent(new window.Event('load'));
     assert.ok(!img.hidden);
     img.dispatchEvent(new window.Event('error'));
-    assert.equal(note.textContent, 'Không tải được ảnh từ link này.');
+    assert.equal(note.textContent, 'Unable to load the image from this URL.');
     close();
 });
 
@@ -94,7 +94,7 @@ test('category slug follows the Vietnamese name until it is edited by hand', asy
 
     type(window, slug, 'Sai Dinh Dang');
     slug.form.checkValidity();
-    assert.match(slug.validationMessage, /^Chỉ dùng chữ thường/);
+    assert.match(slug.validationMessage, /^Use lowercase ASCII letters/);
     close();
 });
 
@@ -111,19 +111,19 @@ test('CSV file is checked before upload', async () => {
     const header = 'isbn,title,publisher,publication_year,language';
 
     await choose('books.xlsx', 'x');
-    assert.equal(info(), 'Chỉ nhận file có đuôi .csv.');
+    assert.equal(info(), 'Only .csv files are accepted.');
     await choose('books.csv', 'ma,ten\n1,abc\n');
-    assert.match(info(), /^Thiếu cột: isbn, title/);
+    assert.match(info(), /^Missing columns: isbn, title/);
     await choose('books.csv', `${header}\n`);
-    assert.equal(info(), 'File chỉ có dòng tiêu đề, chưa có sách nào.');
+    assert.equal(info(), 'The file contains only headers, with no books.');
     const tooMany = Array.from({ length: 1001 }, (_, i) => `97800${i},Sách ${i},NXB,2020,vi`).join('\n');
     await choose('books.csv', `${header}\n${tooMany}`);
-    assert.equal(info(), 'File có 1001 dòng, tối đa 1000 dòng.');
+    assert.equal(info(), 'The file contains 1001 rows; maximum 1000 rows.');
 
     const bom = String.fromCharCode(0xfeff);
     await choose('books.csv', `${bom}"isbn","title","publisher","publication_year","language"\r\n978,Giải tích,NXB,2021,vi\r\n979,Vật lý,NXB,2020,vi\r\n`);
     assert.ok(!input.validity.customError);
-    assert.match(info(), /khoảng 2 đầu sách/);
+    assert.match(info(), /approximately 2 book titles/);
     close();
 });
 
@@ -144,7 +144,7 @@ test('"/" jumps to the search box but never interrupts typing', async () => {
         <form method="post" action="/librarian/authors/new"><textarea id="bio" name="biography"></textarea></form>`);
     const title = document.querySelector('input[name="title"]');
     assert.equal(title.getAttribute('aria-keyshortcuts'), '/');
-    assert.equal(title.title, 'Phím tắt: /');
+    assert.equal(title.title, 'Shortcut: /');
 
     const event = press(window, document.body, '/');
     assert.equal(document.activeElement, title);

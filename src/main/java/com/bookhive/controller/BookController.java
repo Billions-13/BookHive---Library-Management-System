@@ -10,6 +10,11 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class BookController {
     private final BookService service;
+    private final com.bookhive.service.BookCoverService covers;
+
+    @GetMapping(value = "/books/{id}/cover", produces = "image/jpeg")
+    @ResponseBody
+    public byte[] cover(@PathVariable Long id) { return covers.load(id); }
 
     @GetMapping("/books")
     public String list(@RequestParam(defaultValue = "") String title,
@@ -22,10 +27,13 @@ public class BookController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "title") String sort,
+            @RequestParam(defaultValue = "") String thenBy,
             @RequestParam(defaultValue = "asc") String direction,
             Model model) {
-        model.addAttribute("books", service.search(title, isbn, author, category, publisher,
-                language, year, page, size, sort, direction));
+        var result = service.search(title, isbn, author, category, publisher,
+                language, year, page, size, sort, direction, thenBy);
+        model.addAttribute("books", result);
+        model.addAttribute("coverUrls", covers.urls(result.getContent().stream().map(com.bookhive.dto.BookRow::id).toList()));
         model.addAttribute("title", title);
         model.addAttribute("isbn", isbn);
         model.addAttribute("author", author);
@@ -34,7 +42,7 @@ public class BookController {
         model.addAttribute("language", language);
         model.addAttribute("year", year);
         model.addAttribute("size", size);
-        model.addAttribute("sort", sort);
+        model.addAttribute("thenBy", thenBy); model.addAttribute("sort", sort);
         model.addAttribute("direction", direction);
         return "books/list";
     }

@@ -27,7 +27,7 @@ public class FineService {
     public void updateStatus(Long fineId, FineStatus status) {
         if (status != FineStatus.PAID && status != FineStatus.WAIVED)
             throw new IllegalArgumentException("Only PAID or WAIVED permitted");
-        Fine fine = fines.findById(fineId).orElseThrow(() -> new NotFoundException("Fine not found"));
+        Fine fine = fines.lockById(fineId).orElseThrow(() -> new NotFoundException("Fine not found"));
         if (fine.getStatus() != FineStatus.UNPAID) throw new IllegalArgumentException("Fine already resolved");
         fine.setStatus(status);
         if (status == FineStatus.PAID) fine.setPaidAt(LocalDateTime.now());

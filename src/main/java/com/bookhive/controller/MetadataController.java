@@ -24,13 +24,14 @@ public class MetadataController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "name") String sort,
-        @RequestParam(defaultValue = "asc") String direction, Model m) {
-        var result = service.searchAuthors(name,country,birthYear,deathYear,active,page,size,sort,direction);
+        @RequestParam(defaultValue = "") String thenBy,
+            @RequestParam(defaultValue = "asc") String direction, Model m) {
+        var result = service.searchAuthors(name,country,birthYear,deathYear,active,page,size,sort,direction,thenBy);
         m.addAttribute("authors", result.getContent()); m.addAttribute("pages", result);
         m.addAttribute("name", name); m.addAttribute("country", country);
         m.addAttribute("birthYear", birthYear); m.addAttribute("deathYear", deathYear);
         m.addAttribute("active", active); m.addAttribute("size", size);
-        m.addAttribute("sort", sort); m.addAttribute("direction", direction);
+        m.addAttribute("thenBy", thenBy); m.addAttribute("sort", sort); m.addAttribute("direction", direction);
         return "librarian/authors";
     }
     @GetMapping("/authors/new")
@@ -65,13 +66,14 @@ public class MetadataController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "name") String sort,
-        @RequestParam(defaultValue = "asc") String direction, Model m) {
-        var result = service.searchCategories(name,slug,audience,displayOrder,active,page,size,sort,direction);
+        @RequestParam(defaultValue = "") String thenBy,
+            @RequestParam(defaultValue = "asc") String direction, Model m) {
+        var result = service.searchCategories(name,slug,audience,displayOrder,active,page,size,sort,direction,thenBy);
         m.addAttribute("categories", result.getContent()); m.addAttribute("pages", result);
         m.addAttribute("name", name); m.addAttribute("slug", slug);
         m.addAttribute("audience", audience); m.addAttribute("displayOrder", displayOrder);
         m.addAttribute("active", active); m.addAttribute("size", size);
-        m.addAttribute("sort", sort); m.addAttribute("direction", direction);
+        m.addAttribute("thenBy", thenBy); m.addAttribute("sort", sort); m.addAttribute("direction", direction);
         return "librarian/categories";
     }
     @GetMapping("/categories/new")

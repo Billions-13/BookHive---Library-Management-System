@@ -12,6 +12,7 @@ public interface AuthorRepository
 
     // Check duplicate author name
     boolean existsByName(String name);
+    boolean existsByNameAndIdNot(String name, Long id);
 
     // Find authors by name
     List<Author> findByNameContainingIgnoreCase(String name);

@@ -945,10 +945,13 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "const html = pm.response.text();",
-                  "pm.test('Chỉ có sinh viên', () => {",
-                  "    pm.expect(html).to.include(pm.collectionVariables.get('studentEmail'));",
-                  "    pm.expect(html).to.not.include(pm.collectionVariables.get('adminEmail'));",
+                  "pm.test('The first 20 results are students', () => {",
+                  "  const rows = pm.response.text().match(/<tr\\b[^>]*>\\s*<td\\b[\\s\\S]*?<\\/tr>/gi) || [];",
+                  "  pm.expect(rows.length).to.equal(20);",
+                  "  for (const row of rows) {",
+                  "    const cells = Array.from(row.matchAll(/<td\\b[^>]*>([\\s\\S]*?)<\\/td>/gi));",
+                  "    pm.expect(cells[2][1].trim()).to.equal('STUDENT');",
+                  "  }",
                   "});"
                 ]
               }

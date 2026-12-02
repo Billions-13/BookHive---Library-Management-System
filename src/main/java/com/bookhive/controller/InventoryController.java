@@ -49,9 +49,15 @@ public class InventoryController {
         inventory.changeStatus(bookId, copyId, status, note);
         return "redirect:/librarian/books/" + bookId + "/inventory";
     }
+    @PostMapping("/books/{bookId}/batches/{batchId}/replace")
+    public String replace(@PathVariable Long bookId, @PathVariable Long batchId, @Valid BatchForm replacement) {
+        inventory.replaceBatch(bookId, batchId, replacement);
+        return "redirect:/librarian/books/" + bookId + "/inventory?updated";
+    }
+
     @PostMapping("/books/{bookId}/batches/{batchId}/discard")
     public String discardBatch(@PathVariable Long bookId, @PathVariable Long batchId) {
-        inventory.discardBatch(batchId);
+        inventory.discardBatch(bookId, batchId);
         return "redirect:/librarian/books/" + bookId + "/inventory";
     }
 }

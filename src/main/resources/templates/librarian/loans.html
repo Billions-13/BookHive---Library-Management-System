@@ -1,9 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Loan Management</title></head><body>
-<h1>Loan Management</h1><form th:action="@{/librarian/loans}" method="post">
-<label>Book ID <input type="number" name="bookId" required></label>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Loan Management')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>Loan Management</nav>
+<h1>Circulation desk</h1><p class="notice" th:if="${param.issued}">Loan issued.</p><p class="notice" th:if="${param.returned}">Return recorded.</p>
+<h2>Issue by title</h2><form th:action="@{/librarian/loans}" method="post">
+<label>Book ID <input type="number" min="1" name="bookId" required></label>
 <label>Reader <select name="userId"><option th:each="u : ${users}" th:value="${u.id}" th:text="${u.fullName + ' (' + u.email + ')'}"></option></select></label>
 <button>Issue loan</button></form>
-<table border="1"><tr><th>ID</th><th>Reader</th><th>Book copy</th><th>Due date</th><th>Status</th><th>Return</th></tr>
-<tr th:each="l : ${loans}"><td th:text="${l.id}"></td><td th:text="${l.user.fullName}"></td><td th:text="${l.copy.copyCode}"></td><td th:text="${l.dueDate}"></td><td th:text="${l.status}"></td>
-<td><form th:if="${l.status.name() == 'ACTIVE'}" th:action="@{/librarian/loans/{id}/return(id=${l.id})}" method="post"><button>Receive return</button></form></td></tr></table></body></html>
+<h2>Scan a copy</h2><p>Scan a printed label with a USB barcode reader, or enter its copy code.</p>
+<div class="split-forms"><form th:action="@{/librarian/loans/scan/issue}" data-confirm="Issue this physical copy?" method="post"><label>Copy code<input name="code" maxlength="32" required></label>
+<label>Reader<select name="userId" required><option value="">Choose a reader</option><option th:each="u : ${users}" th:value="${u.id}" th:text="${u.fullName + ' (' + u.email + ')'}"></option></select></label><button>Issue scanned copy</button></form>
+<form th:action="@{/librarian/loans/scan/return}" method="post" data-confirm="Record this return?"><label>Copy code<input name="code" maxlength="32" required></label><button>Return scanned copy</button></form></div>
+<h2>Loan register</h2><div class="table-scroll" tabindex="0" aria-label="Scrollable table"><table class="data-table"><tr><th>ID</th><th>Reader</th><th>Book copy</th><th>Due date</th><th>Status</th><th>Return</th></tr>
+<tr th:each="l : ${loans}"><td th:text="${l.id}"></td><td th:text="${l.user.fullName}"></td><td th:text="${l.copy.copyCode}"></td><td th:text="${l.dueDate}"></td><td th:text="${l.status.name() == 'ACTIVE' and l.dueDate.isBefore(#temporals.createToday()) ? 'OVERDUE' : l.status}"></td>
+<td><form th:if="${l.status.name() == 'ACTIVE'}" th:action="@{/librarian/loans/{id}/return(id=${l.id})}" method="post"><button>Receive return</button></form></td></tr></table></div>
+<p class="empty" th:if="${#lists.isEmpty(loans)}">No loans to display.</p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

@@ -44,22 +44,17 @@ Staff access includes `LIBRARIAN` and `ADMIN`.
 | `/admin/users/new`, `/admin/users/{id}/edit` | GET/POST | Admin | Create or edit accounts, change roles, and reset passwords |
 | `/admin/users/{id}/toggle` | POST | Admin | Enable or disable an account |
 | `/api/stats` | GET | Staff | Return JSON statistics for use by Chart.js |
+| `/api/v1/stats` | GET | Staff | Versioned dashboard API. The older /api/stats route also works. |
+| `/api/v1/books/{id}/availability` | GET | Public | Current available and total physical copies |
+| `/books/{id}/cover` | GET | Public | JPEG cover for an active title, or 404 |
+| `/librarian/books/archived` | GET | Staff | Browse archived titles |
+| `/librarian/books/{id}/restore` | POST | Staff | Restore an archived title and retain its history |
+| `/librarian/books/{bookId}/batches/{batchId}/replace` | POST | Staff | Retire old batch and receive replacement copies in one transaction |
+| `/librarian/loans/scan/issue`, `/librarian/loans/scan/return` | POST | Staff | Issue and return one scanned copy code |
+| `/librarian/catalog/export.json` | GET | Staff | Catalog download as JSON |
+| `/my/notifications` | GET | Signed in | Read personal notices and count unread notices |
+| `/my/notifications/{id}` | POST | Owner | Set read=true/false |
+| `/admin/audit` | GET | Admin | Paginated action history |
+| `/health/ready` | GET | Public | Database readiness, 200 or 503 |
 
-`GET /api/stats` returns the fields shown below. Live counts come from MySQL.
-
-```json
-{"totalTitles":31,"availableCopies":0,"borrowedCopies":0,"overdueLoans":0}
-```
-
-## Inventory rules
-
-Each `book_batches` record stores the number of physical copies received in `quantity`. Receiving a batch creates that many `book_copies` records. Each copy gets a new `copy_code`, such as `COPY010191`. When no copies are `AVAILABLE`, the detail page shows that the title is out of stock and offers a reservation action. To replace stock with an edition that has a different ISBN, create a new title, receive the new batch, and discard the old copies once all open transactions are resolved.
-
-New copy codes are derived from auto-increment IDs assigned by MySQL. For example, ID `10191` produces `COPY010191`. This keeps the codes unique when multiple batches are received concurrently. The codes `COPY001` and `COPY002` in the assignment illustrate the format.
-
-## Integration notes for Members 2 and 3
-
-- Preserve the URLs above, the form attributes `th:field`, `name`, and `th:action`, and the field IDs used by labels.
-- Member 2 adds CSS and responsive layouts while preserving the Java and SQL structure and the CSRF tokens.
-- Member 3 adds JavaScript using Fetch and DOM APIs, a Chart.js dashboard, CSV and email integration, and deployment. Reuse the existing borrowing and return logic.
-- Page endpoints return HTML. The statistics endpoint returns JSON, and the CSV export returns a file. Agree on request and response contracts with the team before adding further AJAX interactions.
+The versioned stats response includes integer fields `totalTitles`, `availableCopies`, `borrowedCopies`, `overdueLoans`, and arrays `monthlyLoans` and `popularBooks`. Each series entry has a string `label` and integer `count`. Stock example: `{"availableCopies":2,"totalCopies":5}`. Unknown or archived titles return 404. Versioned protected routes return JSON with 401 for guests and 403 for an unauthorized role. Form endpoints use validated POSTs with session CSRF tokens followed by redirects on success.

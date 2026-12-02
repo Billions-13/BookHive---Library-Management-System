@@ -1,36 +1,22 @@
-
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Register - BookHive</title>
-</head>
+<head th:replace="~{fragments/layout :: head('Create an account')}"></head>
 <body>
-    <h1>Create Account</h1>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>Create an account</nav>
+<div class="auth-split"><aside class="auth-visual" aria-hidden="true"><img th:src="@{/images/sig_log.png}" alt=""><div><strong>BookHive</strong><p>Your university library, wherever you are.</p></div></aside><section class="auth-panel"><h1>Create an account</h1>
+<p>Register for a student account to borrow and reserve books.</p>
+<p th:if="${error}" th:text="${error}" class="notice error" role="alert"></p>
+<form th:action="@{/register}" th:object="${form}" method="post">
+<div class="notice error" role="alert" th:if="${#fields.hasAnyErrors()}"><p th:each="e : ${#fields.allErrors()}" th:text="${e}"></p></div>
+<label>Full name <input th:field="*{fullName}" autocomplete="name" maxlength="120" required></label>
+<label>Email <input type="email" th:field="*{email}" autocomplete="email" maxlength="191" required></label>
+<label>Password <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+<label>Confirm password <input type="password" name="confirmPassword" data-match="password" autocomplete="new-password" required></label>
+<button>Create account</button></form><p>Have an account? <a th:href="@{/login}">Sign in</a></p></section></div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 
-    <p th:if="${error}" th:text="${error}"></p>
-
-    <form th:action="@{/register}"
-          th:object="${form}" method="post">
-
-        <label for="fullName">Full Name</label>
-        <input id="fullName" th:field="*{fullName}"
-               required>
-        <span th:errors="*{fullName}"></span>
-
-        <label for="email">Email</label>
-        <input id="email" type="email"
-               th:field="*{email}" required>
-        <span th:errors="*{email}"></span>
-
-        <label for="password">Password</label>
-        <input id="password" type="password"
-               th:field="*{password}" required>
-        <span th:errors="*{password}"></span>
-
-        <button type="submit">Register</button>
-    </form>
-
-    <a th:href="@{/login}">Login</a>
 </body>
 </html>

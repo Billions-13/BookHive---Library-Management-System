@@ -1,8 +1,8 @@
 package com.bookhive.dto;
 
-public record DashboardStats(
-    long totalTitles,
-    long availableCopies,
-    long borrowedCopies,
-    long overdueLoans
-) {}
+import java.util.List;
+
+public record DashboardStats(long totalTitles, long availableCopies, long borrowedCopies, long overdueLoans,
+                             List<Entry> monthlyLoans, List<Entry> popularBooks) {
+    public record Entry(String label, long count) {}
+}

@@ -26,6 +26,7 @@ public class ReservationService {
             throw new IllegalArgumentException("Only active students/lecturers can reserve");
         Book book = books.lockById(bookId).orElseThrow(() -> new NotFoundException("Book not found"));
         if (!book.isActive()) throw new IllegalArgumentException("Book is archived");
+        releaseExpired(bookId);
         if (copies.countByBatchBookIdAndStatus(bookId, CopyStatus.AVAILABLE) > 0)
             throw new IllegalArgumentException("Copies are available; borrow instead of reserving");
         if (reservations.existsByBookIdAndUserIdAndStatusIn(bookId, reader.getId(),
@@ -46,9 +47,12 @@ public class ReservationService {
 
     @Transactional
     public void cancel(Long reservationId, User reader) {
+        Long bookId = reservations.bookIdForReservation(reservationId)
+            .orElseThrow(() -> new NotFoundException("Reservation not found"));
+        books.lockById(bookId);
+        releaseExpired(bookId);
         Reservation r = reservations.findById(reservationId)
             .orElseThrow(() -> new NotFoundException("Reservation not found"));
-        books.lockById(r.getBook().getId());
         if (!r.getUser().getId().equals(reader.getId()))
             throw new IllegalArgumentException("You cannot cancel someone else's reservation");
         if (r.getStatus() != ReservationStatus.WAITING && r.getStatus() != ReservationStatus.READY &&
@@ -83,9 +87,16 @@ public class ReservationService {
     @Scheduled(cron = "0 15 1 * * *", zone = "Asia/Ho_Chi_Minh")
     @Transactional
     public void expireReadyReservations() {
-        for (Reservation r : reservations.findByStatusAndHoldUntilBefore(
-                ReservationStatus.READY, LocalDateTime.now())) {
-            books.lockById(r.getBook().getId());
+        for (Long bookId : reservations.booksWithExpiredHolds(ReservationStatus.READY, LocalDateTime.now())) {
+            books.lockById(bookId);
+            releaseExpired(bookId);
+        }
+    }
+
+    /** The caller holds the book lock throughout queue changes. */
+    public void releaseExpired(Long bookId) {
+        for (Reservation r : reservations.findByBookIdAndStatusAndHoldUntilLessThanEqualOrderByReservedAtAscIdAsc(
+                bookId, ReservationStatus.READY, LocalDateTime.now())) {
             BookCopy held = r.getCopy();
             r.setCopy(null); r.setHoldUntil(null); r.setStatus(ReservationStatus.EXPIRED);
             if (held != null) offerToNext(held);

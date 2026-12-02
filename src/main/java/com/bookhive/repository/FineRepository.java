@@ -15,9 +15,13 @@ public interface FineRepository
 
     // Find fine by loan
     Optional<Fine> findByLoanId(Long loanId);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select f from Fine f where f.id = :id")
+    Optional<Fine> lockById(Long id);
 
     // Check if a loan already has a fine
     boolean existsByLoanId(Long loanId);
+    boolean existsByLoanCopyBatchBookIdAndStatus(Long bookId, FineStatus status);
 
     // Get all fines by status
     List<Fine> findByStatus(FineStatus status);

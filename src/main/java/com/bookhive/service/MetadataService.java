@@ -24,9 +24,8 @@ public class MetadataService {
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<Author> searchAuthors(String name, String country,
             Integer birthYear, Integer deathYear, Boolean active,
-            int page, int size, String sort, String direction) {
-        if (!java.util.Set.of("name", "country", "birthYear", "id").contains(sort)) sort = "name";
-        var paging = paging(page, size, sort, direction);
+            int page, int size, String sort, String direction, String thenBy) {
+        var paging = SearchPaging.of(page, size, sort, direction, thenBy, Set.of("name", "country", "birthYear", "id"), "name");
         return authors.findAll((root, query, cb) -> {
             var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
             if (notBlank(name)) predicates.add(cb.like(cb.lower(root.get("name")), like(name)));
@@ -41,9 +40,8 @@ public class MetadataService {
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<Category> searchCategories(String name, String slug,
             String audience, Integer displayOrder, Boolean active,
-            int page, int size, String sort, String direction) {
-        if (!java.util.Set.of("name", "slug", "displayOrder", "id").contains(sort)) sort = "name";
-        var paging = paging(page, size, sort, direction);
+            int page, int size, String sort, String direction, String thenBy) {
+        var paging = SearchPaging.of(page, size, sort, direction, thenBy, Set.of("name", "slug", "displayOrder", "id"), "name");
         return categories.findAll((root, query, cb) -> {
             var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
             if (notBlank(name)) predicates.add(cb.like(cb.lower(root.get("name")), like(name)));
@@ -56,15 +54,6 @@ public class MetadataService {
     }
     private static boolean notBlank(String s) { return s != null && !s.isBlank(); }
     private static String like(String s) { return "%" + s.trim().toLowerCase(Locale.ROOT) + "%"; }
-    private static org.springframework.data.domain.Pageable paging(int page, int size,
-            String sort, String direction) {
-        size = List.of(10, 20, 50, 100).contains(size) ? size : 10;
-        var dir = "desc".equalsIgnoreCase(direction) ? org.springframework.data.domain.Sort.Direction.DESC
-            : org.springframework.data.domain.Sort.Direction.ASC;
-        return org.springframework.data.domain.PageRequest.of(Math.max(page, 0), size,
-            org.springframework.data.domain.Sort.by(dir, sort));
-    }
-
     @Transactional(readOnly = true)
     public AuthorForm authorForm(Long id) {
         Author a = authors.findById(id).orElseThrow(() -> new NotFoundException("Author not found"));
@@ -87,7 +76,7 @@ public class MetadataService {
             .orElseThrow(() -> new NotFoundException("Author not found"));
         if (f.getBirthYear() != null && f.getDeathYear() != null && f.getDeathYear() < f.getBirthYear())
             throw new IllegalArgumentException("Death year cannot precede birth year");
-        if (id == null && authors.existsByName(f.getName().trim()))
+        if (id == null ? authors.existsByName(f.getName().trim()) : authors.existsByNameAndIdNot(f.getName().trim(), id))
             throw new IllegalArgumentException("Author already exists");
         a.setName(f.getName().trim()); a.setCountry(f.getCountry());
         a.setBirthYear(f.getBirthYear()); a.setDeathYear(f.getDeathYear());
@@ -99,7 +88,8 @@ public class MetadataService {
     public void saveCategory(Long id, CategoryForm f) {
         Category c = id == null ? new Category() : categories.findById(id)
             .orElseThrow(() -> new NotFoundException("Category not found"));
-        if (id == null && (categories.existsByName(f.getName().trim()) || categories.existsBySlug(f.getSlug().trim())))
+        if (id == null ? categories.existsByName(f.getName().trim()) || categories.existsBySlug(f.getSlug().trim())
+            : categories.existsByNameAndIdNot(f.getName().trim(), id) || categories.existsBySlugAndIdNot(f.getSlug().trim(), id))
             throw new IllegalArgumentException("Category name/slug already exists");
         c.setName(f.getName().trim()); c.setSlug(f.getSlug().trim());
         c.setDescription(f.getDescription()); c.setTargetAudience(f.getTargetAudience());

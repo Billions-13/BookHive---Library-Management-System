@@ -9,6 +9,14 @@ import java.time.LocalDate;
 import java.util.*;
 
 public interface LoanRepository extends JpaRepository<Loan, Long> {
+    @Query("select l.copy.batch.book.id from Loan l where l.id = :id")
+    Optional<Long> bookIdForLoan(Long id);
+
+    Optional<Loan> findByCopyCopyCodeAndStatus(String code, LoanStatus status);
+
+    @Query("select l.id from Loan l where l.status = :status and l.dueDate <= :through order by l.id")
+    List<Long> reminderCandidates(LoanStatus status, LocalDate through);
+
     long countByUserIdAndStatus(Long userId, LoanStatus status);
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"copy", "copy.batch", "copy.batch.book", "user"})
     List<Loan> findByUserIdOrderByBorrowedAtDesc(Long userId);

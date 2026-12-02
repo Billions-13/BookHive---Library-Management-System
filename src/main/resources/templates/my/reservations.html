@@ -1,9 +1,20 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>My Reservations</title></head><body>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Reservations')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>My Reservations</nav>
 <h1>My Reservations</h1><p><a th:href="@{/books}">Book catalog</a></p>
-<table border="1"><tr><th>Title</th><th>Requested</th><th>Status</th><th>Pickup by</th><th>Action</th></tr>
+<div class="table-scroll" tabindex="0" aria-label="Scrollable table"><table class="data-table"><tr><th>Title</th><th>Requested</th><th>Status</th><th>Pickup by</th><th>Action</th></tr>
 <tr th:each="r : ${reservations}"><td th:text="${r.book.title}"></td><td th:text="${r.reservedAt}"></td>
 <td th:text="${r.status}"></td><td th:text="${r.holdUntil}"></td><td>
+<form th:if="${r.status.name() == 'READY'}" th:action="@{/my/borrow/{id}(id=${r.book.id})}" method="post"><button>Collect held copy</button></form>
 <form th:if="${r.status.name() == 'WAITING' or r.status.name() == 'READY' or r.status.name() == 'REQUESTED'}"
-th:action="@{/my/reservations/{id}/cancel(id=${r.id})}" method="post"><button>Cancel</button></form></td></tr></table>
-<p th:if="${#lists.isEmpty(reservations)}">No reservations yet.</p></body></html>
+th:action="@{/my/reservations/{id}/cancel(id=${r.id})}" method="post"><button>Cancel</button></form></td></tr></table></div>
+<p th:if="${#lists.isEmpty(reservations)}">No reservations yet.</p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

@@ -19,7 +19,7 @@ public class LibraryUserDetailsService
     public UserDetails loadUserByUsername(String email)
             throws UsernameNotFoundException {
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmail(email.trim().toLowerCase(java.util.Locale.ROOT))
             .orElseThrow(() ->
                 new UsernameNotFoundException(
                     "Invalid credentials"

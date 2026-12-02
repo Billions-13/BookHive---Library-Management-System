@@ -6,6 +6,8 @@ import lombok.Setter;
 
 @Getter @Setter
 public class BookForm {
+    private org.springframework.web.multipart.MultipartFile coverFile;
+    private boolean removeCover;
     private java.util.List<Long> authorIds = new java.util.ArrayList<>();
     private java.util.List<Long> categoryIds = new java.util.ArrayList<>();
     @NotBlank @Size(max = 20)

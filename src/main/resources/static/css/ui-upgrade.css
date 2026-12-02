@@ -1,0 +1,720 @@
+
+/* BookHive UI extensions */
+
+:root {
+    --hive-navy: #174C80;
+    --hive-green: #398448;
+    --hive-clay: #95602F;
+
+    --hive-yellow: #FFC107;
+    --hive-white: #FFFFFF;
+    --hive-ink: #263238;
+
+    --hive-cream: linear-gradient(135deg, #FFE259, #FFB300);
+    --hive-blue: linear-gradient(135deg, #38BDF8, #2563B5);
+    --hive-mint: linear-gradient(135deg, #B4E65C, #55B65D);
+    --hive-rose: linear-gradient(135deg, #DCA66D, #B47738);
+}
+
+/* ==============================
+   NAVIGATION
+============================== */
+
+body {
+    background: #FAFAF8;
+    color: var(--hive-ink);
+}
+
+.mast {
+    background: #FFFFFF;
+    border-bottom: 1px solid #E8E5DD;
+}
+
+.brand {
+    color: #A36B00;
+}
+
+.mast nav a:not(.action),
+.mast summary {
+    transition: color .18s ease;
+}
+
+.mast nav a:not(.action):hover,
+.mast summary:hover {
+    color: #D79500;
+}
+
+/* ==============================
+   HOME BANNER
+============================== */
+
+.home-hero {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    text-align: left;
+    min-height: 360px;
+
+    background: linear-gradient(
+        135deg,
+        #FFF5B5 15%,
+        #FFDA44 45%,
+        #FFB300 100%
+    );
+
+    border: none;
+    border-radius: 20px;
+}
+
+.hero-copy {
+    min-width: 0;
+    padding: clamp(1.5rem, 3.5vw, 3rem);
+    align-self: center;
+}
+
+.hero-copy h1 {
+    color: #432818;
+    max-width: none;
+    letter-spacing: normal;
+}
+
+.hero-copy > p:not(.eyebrow) {
+    margin: 0 0 1.25rem;
+    color: #634719;
+}
+
+.hero-copy > a {
+    color: #432818;
+    font-weight: 600;
+    text-underline-offset: 3px;
+}
+
+.hero-copy > a:hover {
+    color: #0D3157;
+}
+
+.hero-search {
+    margin: 0 0 1rem;
+}
+
+.hero-search button {
+    background: #174C80;
+    color: #FFFFFF;
+    border-color: #174C80;
+}
+
+.hero-search button:hover {
+    background: #10365D;
+    border-color: #10365D;
+}
+
+.hero-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 335px;
+    max-height: 460px;
+    object-fit: cover;
+    object-position: center;
+}
+
+/* ==============================
+   SUBJECT CATEGORIES
+============================== */
+
+.browse-topics {
+    margin: 2rem 0;
+}
+
+.topic-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .85rem;
+}
+
+.topic {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    min-width: 0;
+    min-height: 85px;
+    padding: 1rem;
+    border: 1px solid transparent;
+    border-radius: .65rem;
+    text-decoration: none;
+    font-weight: 700;
+
+    transition:
+        transform .2s ease,
+        box-shadow .2s ease,
+        border-color .2s ease;
+}
+
+.topic-code {
+    background: var(--hive-cream);
+    color: #493500;
+}
+
+.topic-ai {
+    background: var(--hive-blue);
+    color: #FFFFFF;
+}
+
+.topic-data {
+    background: var(--hive-rose);
+    color: #35210D;
+}
+
+.topic-security {
+    background: var(--hive-mint);
+    color: #173C22;
+}
+
+.topic:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px #21252926;
+    border-color: #00000020;
+}
+
+.topic-code:hover {
+    color: #493500;
+}
+
+.topic-ai:hover {
+    color: #FFFFFF;
+}
+
+.topic-data:hover {
+    color: #35210D;
+}
+
+.topic-security:hover {
+    color: #173C22;
+}
+
+.topic img {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+}
+
+.topic small {
+    display: block;
+    font-size: .8rem;
+    font-weight: 400;
+    color: inherit;
+    margin-top: .15rem;
+}
+
+.topic-ai small {
+    color: #FFFFFF;
+}
+
+.topic-arrow {
+    margin-left: auto;
+    transition: transform .2s ease;
+}
+
+.topic:hover .topic-arrow {
+    transform: translateX(3px);
+}
+
+/* ==============================
+   SECTION TITLES
+============================== */
+
+.section-title h2 {
+    color: var(--hive-navy);
+}
+
+.section-title > a {
+    color: #95602F;
+    font-weight: 600;
+}
+
+.section-title > a:hover {
+    color: #174C80;
+}
+
+/* ==============================
+   BOOK CARDS
+============================== */
+
+.latest .book-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    background: #FFFFFF;
+    border: 1px solid #E5E3DD;
+    overflow: hidden;
+}
+
+.shelf-art {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    margin: -1.25rem -1.25rem 1rem;
+    min-height: 130px;
+    background: var(--hive-cream);
+    overflow: hidden;
+}
+
+.book-card:nth-child(4n+2) .shelf-art {
+    background: var(--hive-blue);
+}
+
+.book-card:nth-child(4n+3) .shelf-art {
+    background: var(--hive-mint);
+}
+
+.book-card:nth-child(4n+4) .shelf-art {
+    background: var(--hive-rose);
+}
+
+.shelf-art img {
+    width: 150px;
+    height: 105px;
+    transition: transform .25s ease;
+}
+
+.book-card:hover .shelf-art img {
+    transform: scale(1.06);
+}
+
+.book-card .stock {
+    margin-top: auto;
+}
+
+.stock-empty {
+    background: #FDE5DF;
+    color: #843B30;
+}
+
+/* ==============================
+   LIBRARY GUIDE
+============================== */
+
+.library-guide {
+    margin-top: 2.5rem;
+    padding: 1.5rem;
+
+    background: linear-gradient(
+        120deg,
+        #174C80,
+        #2479A8,
+        #398448
+    );
+
+    color: #FFFFFF;
+    border-radius: .65rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+}
+
+.library-guide h2 {
+    color: #FFFFFF;
+    margin: 0 0 .45rem;
+}
+
+.library-guide p {
+    color: #FFFFFF;
+    margin: 0;
+}
+
+.library-guide .action {
+    flex-shrink: 0;
+    background: #FFC107;
+    color: #493500;
+    border-color: #FFC107;
+}
+
+.library-guide .action:hover {
+    background: #FFB300;
+    border-color: #FFB300;
+}
+
+/* ==============================
+   FOOTER
+============================== */
+
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.75rem;
+    border-top: 2px solid #E8C66A;
+}
+
+.footer-brand a {
+    font-weight: 700;
+    color: #95602F;
+    font-size: 1.2rem;
+    text-decoration: none;
+}
+
+.footer-brand p {
+    margin: .2rem 0 0;
+}
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .9rem;
+}
+
+.footer-links a {
+    color: var(--hive-navy);
+}
+
+.footer-links a:hover {
+    color: #95602F;
+}
+
+/* ==============================
+   LOGIN AND REGISTER
+============================== */
+
+.auth-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: 880px;
+    margin: 1.5rem auto;
+    background: #FFFFFF;
+    border: 1px solid #E1E2DF;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px #2125290C;
+}
+
+.auth-visual {
+    position: relative;
+    min-height: 360px;
+    background: var(--hive-navy);
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+}
+
+.auth-visual img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: .85;
+}
+
+.auth-visual > div {
+    position: relative;
+    padding: 1.5rem;
+
+    background: linear-gradient(
+        135deg,
+        #174C80F0,
+        #398448E8
+    );
+
+    color: #FFFFFF;
+    width: 100%;
+}
+
+.auth-visual strong {
+    color: #FFD43B;
+    font-size: 1.65rem;
+}
+
+.auth-visual p {
+    margin: .5rem 0 0;
+}
+
+.auth-split .auth-panel {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+/* ==============================
+   FILTERS AND DATA TABLES
+============================== */
+
+.filters {
+    border-top: 3px solid #FFC107;
+}
+
+.data-table th {
+    background: #DDEEFF;
+    color: var(--hive-navy);
+}
+
+.data-table tbody tr:hover {
+    background: #FFF4CC;
+}
+
+.table-scroll {
+    box-shadow: 0 2px 8px #21252907;
+}
+
+.data-table td > a {
+    color: #174C80;
+    text-underline-offset: 2px;
+}
+
+/* ==============================
+   DASHBOARD
+============================== */
+
+.metrics > div {
+    border-top: 4px solid #FFC107;
+}
+
+.metrics > div:nth-child(2) {
+    border-top-color: #55B65D;
+}
+
+.metrics > div:nth-child(3) {
+    border-top-color: #38BDF8;
+}
+
+.metrics > div:nth-child(4) {
+    border-top-color: #B47738;
+}
+
+.metrics strong {
+    color: var(--hive-navy);
+}
+
+/* ==============================
+   BUTTON EFFECTS
+============================== */
+
+button,
+.action {
+    transition:
+        background-color .18s ease,
+        border-color .18s ease,
+        box-shadow .18s ease;
+}
+
+.action:hover,
+button:not(:disabled):hover {
+    box-shadow: 0 3px 9px #21252926;
+}
+
+/* ==============================
+   ANIMATIONS
+============================== */
+
+@keyframes hive-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .home-hero,
+    .browse-topics,
+    .auth-split {
+        animation: hive-enter .38s ease-out both;
+    }
+}
+
+/* ==============================
+   RESPONSIVE
+============================== */
+
+@media (max-width: 760px) {
+    .home-hero {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-photo {
+        min-height: 0;
+        height: 210px;
+    }
+
+    .auth-split {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-visual {
+        min-height: 180px;
+    }
+
+    .library-guide {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 520px) {
+    .topic-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-search {
+        flex-wrap: wrap;
+    }
+
+    .hero-search input,
+    .hero-search button {
+        flex-basis: 100%;
+    }
+
+    .footer-links {
+        width: 100%;
+    }
+
+    .hero-photo {
+        height: 175px;
+    }
+}
+
+/* ==============================
+   ACCESSIBILITY
+============================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .home-hero,
+    .browse-topics,
+    .auth-split,
+    .topic,
+    .topic-arrow,
+    .shelf-art img,
+    .book-card,
+    button,
+    .action {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .topic:hover,
+    .topic:hover .topic-arrow,
+    .book-card:hover,
+    .book-card:hover .shelf-art img {
+        transform: none !important;
+    }
+}
+
+/* ==============================
+   PRINT
+============================== */
+
+@media print {
+    .auth-visual,
+    .browse-topics,
+    .library-guide,
+    .hero-photo {
+        display: none !important;
+    }
+}
+
+/* Background behind the bee */
+
+.latest .book-card .shelf-art {
+    background: url("../images/ui/back.png") center / cover no-repeat;
+    position: relative;
+    min-height: 200px;
+    display: grid;
+    place-items: center;
+}
+
+/* Bee image */
+
+.latest .shelf-art img {
+    position: relative;
+    z-index: 1;
+    width: 150px;
+    height: 150px;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+    transition: transform .25s ease;
+}
+
+/* Hover effect */
+
+.latest .book-card:hover .shelf-art img {
+    transform: scale(1.12);
+}
+
+/* Normal cursor */
+html, body {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text y='26' font-size='20'>🐝</text></svg>") 4 4, auto;
+}
+
+/* Clickable cursor */
+a, button, .btn, .action, summary, select,
+a *, button *, label[for], [role="button"] {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text y='26' font-size='20'>🍯</text></svg>") 4 4, pointer;
+}
+
+input:not([type]),
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="number"],
+input[type="tel"],
+textarea {
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text y='26' font-size='20'>🪶</text></svg>") 4 26, text;
+}
+
+/* Falling green leaves */
+
+body {
+    isolation: isolate;
+}
+
+.leaf-background {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.falling-leaf {
+    position: absolute;
+    top: -60px;
+    opacity: 0.65;
+    animation: leafFall linear infinite;
+}
+
+@keyframes leafFall {
+    0% {
+        transform: translate(0, -50px) rotate(0deg);
+    }
+    25% {
+        transform: translate(50px, 25vh) rotate(90deg);
+    }
+    50% {
+        transform: translate(-30px, 50vh) rotate(180deg);
+    }
+    75% {
+        transform: translate(40px, 75vh) rotate(270deg);
+    }
+    100% {
+        transform: translate(0, 115vh) rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .leaf-background {
+        display: none;
+    }
+}

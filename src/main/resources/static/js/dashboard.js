@@ -11,7 +11,7 @@
     const STATS_URL = '/api/stats';
     // One series hue, recessive grid/axes.
     const COLOR = { bar: '#2a78d6', barHover: '#256abf', grid: '#e1e0d9', axis: '#c3c2b7', muted: '#898781', text: '#52514e' };
-    const number = new Intl.NumberFormat('vi-VN');
+    const number = new Intl.NumberFormat('en-GB');
 
     const updatedAt = document.getElementById('updatedAt');
     const errorBox = document.getElementById('errorBox');
@@ -40,9 +40,9 @@
     function circulationParts(stats) {
         const overdue = Math.min(stats.overdueLoans, stats.borrowedCopies);
         return [
-            ['Có thể mượn', stats.availableCopies],
-            ['Đang mượn – còn hạn', Math.max(0, stats.borrowedCopies - overdue)],
-            ['Đang mượn – quá hạn', overdue],
+            ['Available', stats.availableCopies],
+            ['Borrowed – on time', Math.max(0, stats.borrowedCopies - overdue)],
+            ['Borrowed – overdue', overdue],
         ];
     }
 
@@ -50,7 +50,7 @@
         const table = document.getElementById('circulationTable');
         table.replaceChildren();
         const head = table.createTHead().insertRow();
-        ['Nhóm', 'Số cuốn'].forEach((text, i) => {
+        ['Category', 'Copies'].forEach((text, i) => {
             const th = document.createElement('th');
             th.scope = 'col';
             th.textContent = text;
@@ -71,7 +71,7 @@
         const labels = parts.map(([label]) => label);
         const values = parts.map(([, value]) => value);
         document.getElementById('circulationChart').setAttribute('aria-label',
-            `Tình hình các cuốn sách: ${parts.map(([l, v]) => `${l} ${v}`).join(', ')}`);
+            `Book circulation: ${parts.map(([l, v]) => `${l} ${v}`).join(', ')}`);
         if (chart) {
             chart.data.datasets[0].data = values;
             chart.update();
@@ -82,7 +82,7 @@
             data: {
                 labels,
                 datasets: [{
-                    label: 'Số cuốn',
+                    label: 'Copies',
                     data: values,
                     backgroundColor: COLOR.bar,
                     hoverBackgroundColor: COLOR.barHover,
@@ -98,7 +98,7 @@
                 interaction: { mode: 'index', axis: 'y', intersect: false },
                 plugins: {
                     legend: { display: false },
-                    tooltip: { callbacks: { label: (c) => ` Số cuốn: ${number.format(c.parsed.x)}` } },
+                    tooltip: { callbacks: { label: (c) => ` Copies: ${number.format(c.parsed.x)}` } },
                 },
                 scales: {
                     x: { beginAtZero: true, grace: '5%', ticks: { precision: 0, color: COLOR.muted },
@@ -109,14 +109,55 @@
         });
     }
 
+    const historyCharts = new Map();
+
+    function showSeries(canvasId, tableId, entries, title) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || !Array.isArray(entries)) return;
+        const labels = entries.map(entry => entry.label);
+        const values = entries.map(entry => entry.count);
+        const table = document.getElementById(tableId);
+        table.replaceChildren();
+        const heading = table.createTHead().insertRow();
+        [title, 'Loans'].forEach(label => {
+            const th = document.createElement('th');
+            th.scope = 'col';
+            th.textContent = label;
+            heading.appendChild(th);
+        });
+        const body = table.createTBody();
+        entries.forEach(entry => {
+            const row = body.insertRow();
+            row.insertCell().textContent = entry.label;
+            row.insertCell().textContent = number.format(entry.count);
+        });
+        if (!entries.length) body.insertRow().insertCell().textContent = 'No loans recorded yet.';
+        if (!window.Chart) return;
+        const existing = historyCharts.get(canvasId);
+        if (existing) {
+            existing.data.labels = labels;
+            existing.data.datasets[0].data = values;
+            existing.update();
+        } else {
+            historyCharts.set(canvasId, new Chart(canvas, {
+                type: canvasId === 'trendChart' ? 'line' : 'bar',
+                data: { labels, datasets: [{ label: 'Loans', data: values, borderColor: '#315e49',
+                    backgroundColor: '#8eaf91', tension: 0.2 }] },
+                options: { responsive: true, maintainAspectRatio: false,
+                    indexAxis: canvasId === 'popularChart' ? 'y' : 'x',
+                    plugins: { legend: { display: false } } }
+            }));
+        }
+    }
+
     async function load() {
         if (loading) return;
         if (navigator.onLine === false) {
             // No request and no red error every minute: keep what is on screen and wait for "online".
             errorBox.classList.add('d-none');
             updatedAt.textContent = shownAt
-                ? `Mất mạng · đang hiện số liệu lúc ${shownAt} · sẽ tự tải lại khi có mạng`
-                : 'Mất mạng · sẽ tự tải số liệu khi có mạng';
+                ? `Offline · showing data from ${shownAt} · will refresh when online`
+                : 'Offline · data will load when online';
             markMissing();
             return;
         }
@@ -124,20 +165,22 @@
         lastLoad = Date.now();
         refreshButton.disabled = true;
         errorBox.classList.add('d-none');
-        updatedAt.textContent = 'Đang tải số liệu...';
+        updatedAt.textContent = 'Loading statistics...';
         try {
-            if (!window.Chart) throw new Error('Không tải được thư viện biểu đồ Chart.js. Kiểm tra kết nối mạng.');
+            if (!window.Chart) throw new Error('Unable to load Chart.js. Check your network connection.');
             const stats = await window.BookHive.fetchJson(STATS_URL);
             showStats(stats);
             const parts = circulationParts(stats);
             showTable(parts);
             showChart(parts);
-            shownAt = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-            updatedAt.textContent = `Cập nhật lúc ${shownAt} · tự làm mới mỗi phút`;
+            showSeries('trendChart', 'trendTable', stats.monthlyLoans, 'Month');
+            showSeries('popularChart', 'popularTable', stats.popularBooks, 'Title');
+            shownAt = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            updatedAt.textContent = `Updated at ${shownAt} · refreshes every minute`;
         } catch (error) {
             errorBox.textContent = error.message;
             errorBox.classList.remove('d-none');
-            updatedAt.textContent = shownAt ? `Đang hiện số liệu lúc ${shownAt}` : 'Chưa có số liệu';
+            updatedAt.textContent = shownAt ? `Showing data from ${shownAt}` : 'No data yet';
             markMissing();
         } finally {
             refreshButton.disabled = false;

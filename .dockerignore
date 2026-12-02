@@ -8,3 +8,8 @@ target/
 database/
 docs/
 HELP.md
+
+**/node_modules
+_branch_versions/
+backups/
+*.zip

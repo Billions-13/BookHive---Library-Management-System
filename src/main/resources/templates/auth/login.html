@@ -1,37 +1,20 @@
-
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Login - BookHive</title>
-</head>
+<head th:replace="~{fragments/layout :: head('Sign in')}"></head>
 <body>
-    <h1>BookHive Login</h1>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>Sign in</nav>
+<div class="auth-split"><aside class="auth-visual" aria-hidden="true"><img th:src="@{/images/sig_log.png}" alt=""><div><strong>BookHive</strong><p>Your university library, wherever you are.</p></div></aside><section class="auth-panel"><h1>Sign in</h1>
+<p class="notice error" role="alert" th:if="${param.error}">Check your email and password. After five unsuccessful attempts, try again in 15 minutes.</p>
+<p class="notice" th:if="${param.registered}">Your account is ready. Sign in to borrow books.</p>
+<p class="notice" th:if="${param.logout}">You have signed out.</p>
+<form th:action="@{/login}" method="post">
+<label>Email <input type="email" name="email" autocomplete="username" maxlength="191" required></label>
+<label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+<button>Sign in</button></form><p>New to BookHive? <a th:href="@{/register}">Create an account</a></p></section></div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 
-    <p th:if="${param.error}">
-        Invalid credentials or account unavailable.
-    </p>
-
-    <p th:if="${param.logout}">
-        You have logged out.
-    </p>
-
-    <p th:if="${param.registered}">
-        Registration successful.
-    </p>
-
-    <form th:action="@{/login}" method="post">
-        <label for="email">Email</label>
-        <input id="email" type="email"
-               name="email" required>
-
-        <label for="password">Password</label>
-        <input id="password" type="password"
-               name="password" required>
-
-        <button type="submit">Login</button>
-    </form>
-
-    <a th:href="@{/register}">Create account</a>
 </body>
 </html>

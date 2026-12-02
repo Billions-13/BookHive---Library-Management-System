@@ -84,6 +84,7 @@ jobs:
       - name: Start BookHive (prod profile)
         env:
           SPRING_PROFILES_ACTIVE: prod
+          SESSION_COOKIE_SECURE: false
         run: |
           nohup java -jar target/bookhive-0.0.1-SNAPSHOT.jar > app.log 2>&1 &
           for i in $(seq 1 60); do

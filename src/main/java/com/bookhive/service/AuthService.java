@@ -16,6 +16,7 @@ public class AuthService {
 
     private final UserRepository users;
     private final RoleRepository roles;
+    private final AuditService audit;
     private final PasswordEncoder encoder;
 
     @Transactional
@@ -23,6 +24,8 @@ public class AuthService {
         String email = request.getEmail().trim()
             .toLowerCase();
 
+        if (!request.getPassword().equals(request.getConfirmPassword()))
+            throw new IllegalArgumentException("Passwords do not match.");
         if (users.existsByEmail(email)) {
             throw new IllegalArgumentException(
                 "Email already registered"
@@ -41,6 +44,7 @@ public class AuthService {
                 .orElseThrow()
         );
 
-        users.save(user);
+        users.saveAndFlush(user);
+        audit.log(user, "USER_REGISTERED", "User", user.getId(), "Student registration");
     }
 }

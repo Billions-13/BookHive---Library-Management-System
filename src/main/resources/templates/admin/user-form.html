@@ -1,12 +1,23 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>User Form</title></head><body>
-<h1>User Form</h1><p th:if="${error}" th:text="${error}"></p>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('User Form')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>User Form</nav>
+<h1>User Form</h1><p class="notice error" role="alert" th:if="${error}" th:text="${error}"></p>
 <form th:action="${formAction}" th:object="${form}" method="post">
-<p><label>Full name <input th:field="*{fullName}" required></label><span th:errors="*{fullName}"></span></p>
-<p><label>Email <input type="email" th:field="*{email}" required></label><span th:errors="*{email}"></span></p>
-<p><label>Phone <input th:field="*{phone}"></label></p>
-<p><label>Student code <input th:field="*{studentCode}"></label></p>
+<div class="notice error" role="alert" th:if="${#fields.hasAnyErrors()}"><p th:each="e : ${#fields.allErrors()}" th:text="${e}"></p></div>
+<p><label>Full name <input th:field="*{fullName}" maxlength="120" required></label><span th:errors="*{fullName}"></span></p>
+<p><label>Email <input type="email" th:field="*{email}" maxlength="191" required></label><span th:errors="*{email}"></span></p>
+<p><label>Phone <input th:field="*{phone}" maxlength="20"></label></p>
+<p><label>Student code <input th:field="*{studentCode}" maxlength="30"></label></p>
 <p><label>Role <select th:field="*{role}"><option th:each="r : ${roles}" th:value="${r}" th:text="${r}"></option></select></label><span th:errors="*{role}"></span></p>
 <p><label>Enabled <input type="checkbox" th:field="*{enabled}"></label></p>
-<p><label>Password <input type="password" th:field="*{password}" placeholder="Required for new accounts; blank to keep old"></label></p>
-<button>Save User</button></form><p><a th:href="@{/admin/users}">Back</a></p></body></html>
+<p><label>Password <input type="password" th:field="*{password}" minlength="8" maxlength="72" autocomplete="new-password" th:required="${#strings.endsWith(formAction,'/new')}" placeholder="Required for new accounts; blank to keep old"></label></p>
+<button>Save User</button></form><p><a th:href="@{/admin/users}">Back</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

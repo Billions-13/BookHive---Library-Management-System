@@ -25,6 +25,17 @@ public class LibrarianBookController {
     @GetMapping
     public String manage() { return "redirect:/books"; }
 
+    @GetMapping("/archived")
+    public String archived(@RequestParam(defaultValue = "0") int page, Model model) {
+        model.addAttribute("archived", books.archived(page));
+        return "librarian/archived";
+    }
+    @PostMapping("/{id}/restore")
+    public String restore(@PathVariable Long id) {
+        books.restore(id);
+        return "redirect:/books/" + id + "?restored";
+    }
+
     @GetMapping("/new")
     public String createPage(Model m) {
         m.addAttribute("bookForm", new BookForm());

@@ -230,3 +230,10 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   INDEX idx_audit_entity (entity_type, entity_id),
   INDEX idx_audit_actor_time (actor_id, created_at)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS book_covers (
+  book_id BIGINT NOT NULL PRIMARY KEY,
+  image_bytes MEDIUMBLOB NOT NULL,
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  CONSTRAINT fk_cover_book FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

@@ -11,5 +11,5 @@ public class AuthorForm {
     @Min(0) @Max(2100) private Integer birthYear;
     @Min(0) @Max(2100) private Integer deathYear;
     private String biography;
-    @Size(max = 255) private String website;
+    @Size(max = 255) @Pattern(regexp = "^(https?://[^ ]+)?$", message = "Website must start with http:// or https://") private String website;
 }

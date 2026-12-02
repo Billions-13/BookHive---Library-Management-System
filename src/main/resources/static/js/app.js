@@ -4,7 +4,7 @@
  * Works with any page markup; include it once per page:
  *   <script th:src="@{/js/app.js}" defer></script>
  *
- * - Vietnamese messages for the browser's form validation (required, email, min/max...)
+ * - English messages for the browser's form validation (required, email, min/max...)
  * - Confirmation before destructive or binding POST actions, recognised by the form's URL
  *   (archive, discard, cancel, return, toggle, resolve, borrow, reserve, issue a loan)
  *   or a data-confirm="..." attribute
@@ -14,10 +14,10 @@
  * - Book form: live preview of the cover image URL
  * - Category form: the slug is filled in from the Vietnamese name
  * - CSV import: extension, size, required columns and row count are checked before upload
- * - Password fields get a "Hiện mật khẩu / Ẩn mật khẩu" button
+ * - Password fields get a "Show password / Hide password" button
  * - Keyboard: "/" jumps to the page's search box, Esc clears the table quick filter
  * - A banner warns when the network connection drops; forms are not sent while offline
- * - window.BookHive.fetchJson(): fetch() with the CSRF token and Vietnamese error messages
+ * - window.BookHive.fetchJson(): fetch() with the CSRF token and English error messages
  */
 (() => {
     'use strict';
@@ -27,21 +27,21 @@
     function messageFor(field) {
         const v = field.validity;
         if (v.valueMissing) {
-            if (field.type === 'file') return 'Vui lòng chọn file.';
-            if (field.tagName === 'SELECT') return 'Vui lòng chọn một mục.';
-            return 'Vui lòng nhập thông tin này.';
+            if (field.type === 'file') return 'Please choose a file.';
+            if (field.tagName === 'SELECT') return 'Please select an option.';
+            return 'Please fill in this field.';
         }
         if (v.typeMismatch) {
-            if (field.type === 'email') return 'Email không hợp lệ (ví dụ: ten@hcmiu.edu.vn).';
-            if (field.type === 'url') return 'Đường dẫn phải bắt đầu bằng http:// hoặc https://';
-            return 'Giá trị không hợp lệ.';
+            if (field.type === 'email') return 'Invalid email address (e.g. name@hcmiu.edu.vn).';
+            if (field.type === 'url') return 'The URL must start with http:// or https://';
+            return 'Invalid value.';
         }
-        if (v.tooShort) return `Cần ít nhất ${field.minLength} ký tự.`;
-        if (v.tooLong) return `Tối đa ${field.maxLength} ký tự.`;
-        if (v.rangeUnderflow) return `Giá trị nhỏ nhất là ${field.min}.`;
-        if (v.rangeOverflow) return `Giá trị lớn nhất là ${field.max}.`;
-        if (v.badInput || v.stepMismatch) return 'Vui lòng nhập một số hợp lệ.';
-        if (v.patternMismatch) return field.dataset.patternMessage || 'Sai định dạng.';
+        if (v.tooShort) return `Enter at least ${field.minLength} characters.`;
+        if (v.tooLong) return `Enter no more than ${field.maxLength} characters.`;
+        if (v.rangeUnderflow) return `The minimum value is ${field.min}.`;
+        if (v.rangeOverflow) return `The maximum value is ${field.max}.`;
+        if (v.badInput || v.stepMismatch) return 'Please enter a valid number.';
+        if (v.patternMismatch) return field.dataset.patternMessage || 'Invalid format.';
         return '';
     }
 
@@ -50,7 +50,7 @@
         if (!field.dataset || !field.dataset.match) return;
         const other = document.getElementById(field.dataset.match);
         const mismatch = other && field.value && field.value !== other.value;
-        field.setCustomValidity(mismatch ? 'Mật khẩu nhập lại không khớp.' : '');
+        field.setCustomValidity(mismatch ? 'Passwords do not match.' : '');
     }
 
     // "invalid" does not bubble, so listen in the capture phase.
@@ -75,16 +75,16 @@
     /* ---------- Confirmation before destructive actions ---------- */
 
     const CONFIRM_BY_URL = [
-        [/\/archive$/, 'Ẩn mục này khỏi danh sách (xoá mềm)?'],
-        [/\/discard$/, 'Thanh lý toàn bộ lô sách này? Không thể hoàn tác.'],
-        [/\/cancel$/, 'Huỷ lượt đặt trước này? Bạn sẽ mất vị trí trong hàng đợi.'],
-        [/\/return$/, 'Xác nhận đã nhận trả sách? Nếu trả trễ, tiền phạt được tính tự động.'],
-        [/\/toggle$/, 'Đổi trạng thái khoá / mở khoá của tài khoản này?'],
-        [/\/resolve$/, 'Cập nhật khoản phạt này? Không thể hoàn tác.'],
+        [/\/archive$/, 'Archive this item?'],
+        [/\/discard$/, 'Discard this entire book batch? This cannot be undone.'],
+        [/\/cancel$/, 'Cancel this reservation? You will lose your place in the queue.'],
+        [/\/return$/, 'Confirm book return? Late fines are calculated automatically.'],
+        [/\/toggle$/, 'Change the lock or unlock status of this account?'],
+        [/\/resolve$/, 'Update this fine? This cannot be undone.'],
         // Actions that create a loan or take a place in the reservation queue.
-        [/^\/my\/borrow\/\d+$/, 'Mượn cuốn sách này? Vui lòng nhận sách tại quầy và trả đúng hạn.'],
-        [/^\/my\/reservations\/\d+$/, 'Đặt trước cuốn sách này? Khi có sách trả về, thư viện giữ sách cho bạn 2 ngày.'],
-        [/^\/librarian\/loans$/, 'Lập phiếu mượn cho bạn đọc đã chọn?'],
+        [/^\/my\/borrow\/\d+$/, 'Borrow this book? Collect it at the desk and return it on time.'],
+        [/^\/my\/reservations\/\d+$/, 'Reserve this book? When a copy is returned, the library will hold it for two days.'],
+        [/^\/librarian\/loans$/, 'Issue a loan for the selected reader?'],
     ];
 
     function confirmMessage(form) {
@@ -95,7 +95,7 @@
         if (/\/copies\/\d+\/status$/.test(path)) {
             const status = form.elements.namedItem('status');
             return status && ['LOST', 'DISCARDED'].includes(status.value)
-                ? 'Đánh dấu cuốn sách này là bị mất / đã thanh lý?' : null;
+                ? 'Mark this copy as lost or discarded?' : null;
         }
         const rule = CONFIRM_BY_URL.find(([pattern]) => pattern.test(path));
         return rule ? rule[1] : null;
@@ -109,7 +109,7 @@
             // Disable after the browser has collected the form data (a disabled button is not submitted).
             setTimeout(() => {
                 button.disabled = true;
-                if (button.tagName === 'BUTTON') button.textContent = 'Đang xử lý...';
+                if (button.tagName === 'BUTTON') button.textContent = 'Processing...';
             }, 0);
         });
     }
@@ -120,20 +120,26 @@
         // Offline: keep the user on the page with what they typed instead of a browser error page.
         if (navigator.onLine === false) {
             event.preventDefault();
-            window.alert('Không có kết nối mạng. Kiểm tra mạng rồi bấm gửi lại, dữ liệu bạn nhập vẫn còn.');
+            window.alert('No network connection. Check your connection and submit again. Your input is preserved.');
             return;
         }
+        if (event.defaultPrevented) return;
+        if (form.dataset.sending) { event.preventDefault(); return; }
         const message = confirmMessage(form);
         if (message && !window.confirm(message)) {
             event.preventDefault();
             return;
         }
-        if ((form.method || '').toLowerCase() === 'post') lockButtons(form);
+        if ((form.method || '').toLowerCase() === 'post') {
+            form.dataset.sending = 'true';
+            lockButtons(form);
+        }
     });
 
     // Coming back with the browser's Back button must not leave buttons disabled.
     window.addEventListener('pageshow', (event) => {
         if (!event.persisted) return;
+        document.querySelectorAll('form[data-sending]').forEach(form => delete form.dataset.sending);
         document.querySelectorAll('button[data-original-text]').forEach((button) => {
             button.disabled = false;
             button.textContent = button.dataset.originalText;
@@ -156,17 +162,17 @@
         try {
             response = await fetch(url, { credentials: 'same-origin', ...options, headers });
         } catch (networkError) {
-            throw new Error('Không kết nối được máy chủ. Kiểm tra mạng và thử lại.');
+            throw new Error('Unable to reach the server. Check your connection and try again.');
         }
         if (response.redirected && new URL(response.url).pathname === '/login') {
-            throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+            throw new Error('Your session has expired. Please sign in again.');
         }
         if (response.status === 401 || response.status === 403) {
-            throw new Error('Bạn không có quyền xem dữ liệu này.');
+            throw new Error('You do not have permission to view this data.');
         }
-        if (!response.ok) throw new Error(`Máy chủ báo lỗi ${response.status}. Vui lòng thử lại sau.`);
+        if (!response.ok) throw new Error(`Server error ${response.status}. Please try again later.`);
         if (!(response.headers.get('Content-Type') || '').includes('application/json')) {
-            throw new Error('Dữ liệu trả về không đúng định dạng.');
+            throw new Error('The server returned an invalid data format.');
         }
         return response.json();
     }
@@ -187,7 +193,7 @@
     };
 
     // Changing one of these only changes how results are shown, so search again immediately.
-    const DISPLAY_FIELDS = ['sort', 'direction', 'size'];
+    const DISPLAY_FIELDS = ['sort', 'direction', 'thenBy', 'size'];
 
     function initSearchForms() {
         const params = new URLSearchParams(window.location.search);
@@ -233,9 +239,9 @@
             const id = `bh-table-filter-${index + 1}`;
             const box = document.createElement('div');
             box.className = 'bh-table-filter mb-2';
-            box.innerHTML = `<label for="${id}" class="form-label small mb-1">Lọc nhanh trong bảng</label>`
+            box.innerHTML = `<label for="${id}" class="form-label small mb-1">Quick table filter</label>`
                 + `<input id="${id}" type="search" class="form-control form-control-sm"`
-                + ' placeholder="Gõ tên, mã, trạng thái... (không cần dấu)">'
+                + ' placeholder="Search name, code or status (accents optional)">'
                 + '<div class="small text-muted mt-1" aria-live="polite"></div>';
             table.before(box);
 
@@ -249,7 +255,7 @@
                     row.hidden = !match;
                     if (match) shown += 1;
                 });
-                summary.textContent = query ? `Đang hiện ${shown}/${rows.length} dòng` : '';
+                summary.textContent = query ? `Showing ${shown}/${rows.length} rows` : '';
             });
         });
     }
@@ -265,7 +271,7 @@
         const box = document.createElement('div');
         box.className = 'bh-cover-preview mt-2';
         const img = document.createElement('img');
-        img.alt = 'Xem trước ảnh bìa';
+        img.alt = 'Cover image preview';
         img.referrerPolicy = 'no-referrer';
         img.hidden = true;
         Object.assign(img.style, { maxWidth: '160px', maxHeight: '240px', objectFit: 'cover', borderRadius: '8px' });
@@ -283,9 +289,9 @@
                 note.textContent = '';
             } else if (!/^https?:\/\/\S+$/i.test(url)) {
                 img.hidden = true;
-                note.textContent = 'Link ảnh phải bắt đầu bằng http:// hoặc https://';
+                note.textContent = 'The image URL must start with http:// or https://';
             } else if (img.getAttribute('src') !== url) {
-                note.textContent = 'Đang tải ảnh...';
+                note.textContent = 'Loading image...';
                 img.src = url;
             }
         };
@@ -296,7 +302,7 @@
         img.addEventListener('error', () => {
             if (!img.getAttribute('src')) return;
             img.hidden = true;
-            note.textContent = 'Không tải được ảnh từ link này.';
+            note.textContent = 'Unable to load the image from this URL.';
         });
 
         let timer;
@@ -326,7 +332,7 @@
 
             if (!slug.pattern) {
                 slug.pattern = '[a-z0-9]+(-[a-z0-9]+)*';
-                slug.dataset.patternMessage = 'Chỉ dùng chữ thường không dấu, số và dấu gạch ngang (vd: cong-nghe-thong-tin).';
+                slug.dataset.patternMessage = 'Use lowercase ASCII letters, numbers and hyphens only (e.g. computer-science).';
             }
             // Follow the name until the librarian types a slug of their own.
             let auto = !slug.value || slug.value === slugify(name.value);
@@ -364,19 +370,33 @@
 
     /** Returns { problem, rows }; problem is '' when the file looks importable. */
     async function checkCsv(file) {
-        if (!/\.csv$/i.test(file.name)) return { problem: 'Chỉ nhận file có đuôi .csv.', rows: 0 };
-        if (file.size === 0) return { problem: 'File đang rỗng.', rows: 0 };
+        if (!/\.csv$/i.test(file.name)) return { problem: 'Only .csv files are accepted.', rows: 0 };
+        if (file.size === 0) return { problem: 'The file is empty.', rows: 0 };
         if (file.size > CSV_MAX_BYTES) {
-            return { problem: `File quá lớn (${formatBytes(file.size)}), tối đa 2 MB.`, rows: 0 };
+            return { problem: `File too large (${formatBytes(file.size)}); maximum 2 MB.`, rows: 0 };
         }
         const text = (await readText(file)).replace(/^\uFEFF/, '');
-        const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
-        const header = (lines[0] || '').split(',').map((h) => h.trim().replace(/^"|"$/g, '').toLowerCase());
-        const missing = CSV_COLUMNS.filter((column) => !header.includes(column));
-        const rows = Math.max(0, lines.length - 1);
-        if (missing.length) return { problem: `Thiếu cột: ${missing.join(', ')}.`, rows };
-        if (rows === 0) return { problem: 'File chỉ có dòng tiêu đề, chưa có sách nào.', rows };
-        if (rows > CSV_MAX_ROWS) return { problem: `File có ${rows} dòng, tối đa ${CSV_MAX_ROWS} dòng.`, rows };
+        // A record may span physical lines when a field is quoted (RFC 4180).
+        const records = [];
+        let quoted = false, start = 0;
+        for (let i = 0; i < text.length; i++) {
+            if (text[i] === '"') {
+                if (quoted && text[i + 1] === '"') i++;
+                else quoted = !quoted;
+            } else if (!quoted && text[i] === '\n') {
+                const record = text.slice(start, i).trim();
+                if (record) records.push(record);
+                start = i + 1;
+            }
+        }
+        if (quoted) return { problem: 'A quoted CSV field is not closed.', rows: 0 };
+        if (text.slice(start).trim()) records.push(text.slice(start).trim());
+        const header = (records[0] || '').split(',').map(h => h.trim().replace(/^"|"$/g, '').toLowerCase());
+        const missing = CSV_COLUMNS.filter(column => !header.includes(column));
+        const rows = Math.max(0, records.length - 1);
+        if (missing.length) return { problem: `Missing columns: ${missing.join(', ')}.`, rows };
+        if (rows === 0) return { problem: 'The file contains only headers, with no books.', rows };
+        if (rows > CSV_MAX_ROWS) return { problem: `The file contains ${rows} rows; maximum ${CSV_MAX_ROWS} rows.`, rows };
         return { problem: '', rows };
     }
 
@@ -395,19 +415,19 @@
                 info.textContent = '';
                 return;
             }
-            info.textContent = 'Đang kiểm tra file...';
+            info.textContent = 'Checking file...';
             let problem;
             let rows = 0;
             try {
                 ({ problem, rows } = await checkCsv(file));
             } catch (error) {
-                problem = 'Không đọc được file. Hãy chọn lại file.';
+                problem = 'Unable to read the file. Please select it again.';
             }
             input.setCustomValidity(problem);
             info.className = `small mt-1 ${problem ? 'text-danger' : 'text-success'}`;
             info.textContent = problem
                 ? problem
-                : `${file.name} (${formatBytes(file.size)}): khoảng ${rows} đầu sách, đủ các cột bắt buộc.`;
+                : `${file.name} (${formatBytes(file.size)}): approximately ${rows} book titles, all required columns present.`;
             if (problem && input.reportValidity) input.reportValidity();
         });
     }
@@ -425,7 +445,7 @@
 
             const show = (visible) => {
                 input.type = visible ? 'text' : 'password';
-                button.textContent = visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+                button.textContent = visible ? 'Hide password' : 'Show password';
             };
             button.addEventListener('click', () => show(input.type === 'password'));
             // Send it as a password field again, so the browser still offers to save it.
@@ -459,7 +479,7 @@
         const box = searchBox();
         if (box) {
             box.setAttribute('aria-keyshortcuts', '/');
-            if (!box.title) box.title = 'Phím tắt: /';
+            if (!box.title) box.title = 'Shortcut: /';
         }
 
         document.addEventListener('keydown', (event) => {
@@ -489,7 +509,7 @@
         const banner = document.createElement('div');
         banner.className = 'bh-offline alert alert-warning text-center rounded-0 mb-0';
         banner.setAttribute('role', 'status');
-        banner.textContent = 'Mất kết nối mạng. Các thao tác sẽ chưa gửi được cho tới khi có mạng lại.';
+        banner.textContent = 'You are offline. Forms cannot be submitted until the connection is restored.';
         Object.assign(banner.style, { position: 'fixed', top: '0', left: '0', right: '0', zIndex: '2000' });
         document.body.prepend(banner);
 
@@ -505,3 +525,30 @@
 
     window.BookHive = { fetchJson };
 })();
+
+
+/* Falling leaves background */
+
+document.addEventListener("DOMContentLoaded", () => {
+    const background = document.createElement("div");
+    background.className = "leaf-background";
+    background.setAttribute("aria-hidden", "true");
+
+    const icons = ["🍃", "🌿", "🍃"];
+
+    for (let i = 0; i < 20; i++) {
+        const leaf = document.createElement("span");
+
+        leaf.className = "falling-leaf";
+        leaf.textContent = icons[i % icons.length];
+
+        leaf.style.left = Math.random() * 100 + "%";
+        leaf.style.fontSize = (15 + Math.random() * 15) + "px";
+        leaf.style.animationDuration = (10 + Math.random() * 12) + "s";
+        leaf.style.animationDelay = -(Math.random() * 20) + "s";
+
+        background.appendChild(leaf);
+    }
+
+    document.body.prepend(background);
+});

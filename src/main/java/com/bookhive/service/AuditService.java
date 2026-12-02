@@ -6,6 +6,7 @@ import com.bookhive.repository.AuditLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+@lombok.extern.slf4j.Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuditService {
@@ -19,5 +20,6 @@ public class AuditService {
         entry.setEntityId(entityId);
         entry.setDetails(details);
         repository.save(entry);
+        log.info("actorId={} action={} entity={} id={}", actor == null ? null : actor.getId(), action, entityType, entityId);
     }
 }

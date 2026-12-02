@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title + ' · BookHive'}">BookHive</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/bookhive.svg}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/ui-upgrade.css}">
+    <link rel="stylesheet" th:href="@{/css/book-covers.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+    <script th:src="@{/js/library.js}" defer></script>
+</head>
+<body>
+<header th:fragment="header" class="mast">
+    <a href="#main" class="skip">Skip to content</a>
+    <div class="mast-inner">
+        <a class="brand" th:href="@{/}">📚 BookHive</a>
+        <button id="nav-toggle" class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" hidden>Menu</button>
+        <nav id="primary-nav" aria-label="Main navigation">
+            <a th:href="@{/books}">Catalog</a>
+            <details th:if="${signedIn}"><summary>My library</summary><div class="menu">
+                <a th:if="${readerMode}" th:href="@{/my/loans}">My loans</a>
+                <a th:if="${readerMode}" th:href="@{/my/reservations}">Reservations</a>
+                <a th:if="${readerMode}" th:href="@{/my/fines}">My fines</a>
+                <a th:href="@{/my/notifications}">Notifications</a><a th:href="@{/my/profile}">Profile</a>
+            </div></details>
+            <details th:if="${staffMode}"><summary>Staff desk</summary><div class="menu">
+                <a th:href="@{/librarian/dashboard.html}">Dashboard</a><a th:href="@{/librarian/books/new}">Add book</a><a th:href="@{/librarian/books/archived}">Archived books</a>
+                <a th:href="@{/librarian/loans}">Circulation</a><a th:href="@{/librarian/fines}">Manage fines</a>
+                <a th:href="@{/librarian/authors}">Authors</a><a th:href="@{/librarian/categories}">Categories</a>
+                <a th:href="@{/librarian/catalog/csv}">Import &amp; export</a>
+            </div></details>
+            <a th:if="${adminMode}" th:href="@{/admin/users}">Users</a>
+            <a th:unless="${signedIn}" th:href="@{/login}">Sign in</a>
+            <a class="action" th:unless="${signedIn}" th:href="@{/register}">Register</a>
+            <form th:if="${signedIn}" th:action="@{/logout}" method="post"><button class="quiet">Sign out</button></form>
+        </nav>
+    </div>
+</header>
+<footer th:fragment="footer" class="footer">
+    <div class="footer-brand"><a th:href="@{/}">BookHive</a><p>University Library</p></div>
+    <nav class="footer-links" aria-label="Footer navigation"><a th:href="@{/}">Home</a><a th:href="@{/books}">Catalog</a><a th:unless="${signedIn}" th:href="@{/login}">Sign in</a><a th:if="${signedIn}" th:href="@{/my/profile}">My profile</a></nav>
+    <div class="footer-contact">
+    <h4>Contact Admin</h4>
+    <p>Need help? Contact our library administrator.</p>
+    <p>Email:
+        <a href="mailto:admin@hcmiu.edu.vn.com">
+            admin@hcmiu.edu.vn.com
+        </a>
+    </p>
+    <p>Support hours: Mon – Sunday, 7 AM – 10 PM</p>
+    <p>Hotline: 1900 1234</p>
+</div>
+    <small>BookHive Library Management System</small>
+</footer>
+<p th:fragment="results(p)" class="results" aria-live="polite"
+   th:text="|${p.empty ? 0 : p.number * p.size + 1}–${p.empty ? 0 : p.number * p.size + p.numberOfElements} of ${p.totalElements} results|"></p>
+</body></html>

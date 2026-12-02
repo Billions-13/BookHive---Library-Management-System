@@ -72,6 +72,8 @@ public class InventoryService {
         if (status != CopyStatus.AVAILABLE && status != CopyStatus.DAMAGED &&
             status != CopyStatus.LOST && status != CopyStatus.DISCARDED)
             throw new IllegalArgumentException("Use borrowing/reservation flows for status changes");
+        books.lockById(bookId).orElseThrow(() -> new NotFoundException("Book not found"));
+        if (note != null && note.length() > 255) throw new IllegalArgumentException("Use at most 255 characters for the reason.");
         BookCopy copy = copies.lockById(copyId)
             .orElseThrow(() -> new NotFoundException("Copy not found"));
         if (!copy.getBatch().getBook().getId().equals(bookId))
@@ -83,18 +85,29 @@ public class InventoryService {
             throw new IllegalArgumentException("Already discarded; import a new copy instead");
         copy.setStatus(status);
         copy.setConditionNote(note);
+        if (status == CopyStatus.AVAILABLE) queue.offerToNext(copy);
         if (status == CopyStatus.DISCARDED) copy.setRemovedAt(LocalDateTime.now());
         audit.log(current.requireUser(), "COPY_STATUS_CHANGED", "BookCopy", copyId, status.name());
     }
 
     @Transactional
-    public void discardBatch(Long batchId) {
+    public void replaceBatch(Long bookId, Long batchId, BatchForm replacement) {
+        discardBatch(bookId, batchId);
+        receive(bookId, replacement);
+    }
+
+    @Transactional
+    public void discardBatch(Long bookId, Long batchId) {
+        books.lockById(bookId).orElseThrow(() -> new NotFoundException("Book not found"));
         BookBatch batch = batches.findById(batchId)
             .orElseThrow(() -> new NotFoundException("Batch not found"));
         // Lock the book so issuance and batch replacement cannot race.
-        books.lockById(batch.getBook().getId());
+        if (!batch.getBook().getId().equals(bookId))
+            throw new IllegalArgumentException("Batch does not belong to this title");
         User actor = current.requireUser();
         var all = copies.findByBatchIdOrderByIdAsc(batchId);
+        if (all.stream().allMatch(c -> c.getStatus() == CopyStatus.DISCARDED))
+            throw new IllegalArgumentException("This batch is already retired.");
         for (BookCopy c : all) {
             if (c.getStatus() == CopyStatus.BORROWED || c.getStatus() == CopyStatus.RESERVED ||
                 loans.existsByCopyIdAndStatus(c.getId(), LoanStatus.ACTIVE))

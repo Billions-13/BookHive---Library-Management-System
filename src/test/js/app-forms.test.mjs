@@ -23,12 +23,12 @@ test('required and e-mail fields get Vietnamese messages and the is-invalid clas
     const email = document.getElementById('email');
 
     assert.equal(form.checkValidity(), false);
-    assert.equal(name.validationMessage, 'Vui lòng nhập thông tin này.');
+    assert.equal(name.validationMessage, 'Please fill in this field.');
     assert.ok(name.classList.contains('is-invalid'));
 
     type(window, email, 'khong-phai-email');
     form.checkValidity();
-    assert.match(email.validationMessage, /^Email không hợp lệ/);
+    assert.match(email.validationMessage, /^Invalid email address/);
 
     type(window, name, 'Nguyễn Văn A');
     assert.equal(name.validationMessage, '');
@@ -42,7 +42,7 @@ test('data-match compares a confirmation field with its partner', async () => {
     type(window, document.getElementById('password'), 'MatKhau123');
     const confirm = document.getElementById('confirm');
     type(window, confirm, 'Khac');
-    assert.equal(confirm.validationMessage, 'Mật khẩu nhập lại không khớp.');
+    assert.equal(confirm.validationMessage, 'Passwords do not match.');
     type(window, confirm, 'MatKhau123');
     assert.ok(confirm.validity.valid);
     close();
@@ -52,21 +52,21 @@ test('destructive actions ask first and stay on the page when cancelled', async 
     const { window, form, asked, close } = await formPage(
         '<form action="/librarian/books/1/archive" method="post"><button>Archive</button></form>', { answer: false });
     const event = submit(window, form);
-    assert.equal(asked[0], 'Ẩn mục này khỏi danh sách (xoá mềm)?');
+    assert.equal(asked[0], 'Archive this item?');
     assert.ok(event.defaultPrevented);
     close();
 });
 
 test('each risky URL has its own question', async () => {
     const cases = [
-        ['/librarian/books/1/batches/2/discard', /^Thanh lý toàn bộ lô/],
-        ['/my/reservations/5/cancel', /^Huỷ lượt đặt trước/],
-        ['/librarian/loans/7/return', /nhận trả sách/],
-        ['/admin/users/3/toggle', /khoá \/ mở khoá/],
-        ['/librarian/fines/4/resolve', /^Cập nhật khoản phạt/],
-        ['/my/borrow/9', /^Mượn cuốn sách này\?/],
-        ['/my/reservations/9', /^Đặt trước cuốn sách này\?/],
-        ['/librarian/loans', /^Lập phiếu mượn/],
+        ['/librarian/books/1/batches/2/discard', /^Discard this entire book batch/],
+        ['/my/reservations/5/cancel', /^Cancel this reservation/],
+        ['/librarian/loans/7/return', /book return/],
+        ['/admin/users/3/toggle', /lock or unlock/],
+        ['/librarian/fines/4/resolve', /^Update this fine/],
+        ['/my/borrow/9', /^Borrow this book\?/],
+        ['/my/reservations/9', /^Reserve this book\?/],
+        ['/librarian/loans', /^Issue a loan/],
     ];
     for (const [action, expected] of cases) {
         const { window, form, asked, close } = await formPage(
@@ -91,10 +91,10 @@ test('copy status asks only for LOST and DISCARDED', async () => {
     const { window, form, asked, close } = await formPage(`<form action="/librarian/books/1/copies/7/status" method="post">
         <select name="status"><option>AVAILABLE</option><option>DAMAGED</option><option>LOST</option><option>DISCARDED</option></select>
         <button>Change</button></form>`, { answer: false });
-    form.elements.status.value = 'DAMAGED';
-    submit(window, form);
-    assert.equal(asked.length, 0);
     form.elements.status.value = 'DISCARDED';
+    submit(window, form);
+    assert.equal(asked.length, 1); // Cancelled: the same form stays on the page.
+    form.elements.status.value = 'DAMAGED';
     submit(window, form);
     assert.equal(asked.length, 1);
     close();
@@ -110,7 +110,7 @@ test('POST buttons are locked while sending, GET buttons are not', async () => {
     await wait(10);
     const postButton = document.querySelector('#post button');
     assert.ok(postButton.disabled);
-    assert.equal(postButton.textContent, 'Đang xử lý...');
+    assert.equal(postButton.textContent, 'Processing...');
     assert.ok(!document.querySelector('#get button').disabled);
     close();
 });
@@ -128,7 +128,7 @@ test('forms are not sent while offline', async () => {
     const banner = document.querySelector('.bh-offline');
     assert.ok(!banner.hidden);
     assert.ok(submit(window, document.querySelector('form')).defaultPrevented);
-    assert.match(alerts[0], /^Không có kết nối mạng/);
+    assert.match(alerts[0], /^No network connection/);
 
     online = true;
     window.dispatchEvent(new window.Event('online'));
@@ -137,7 +137,7 @@ test('forms are not sent while offline', async () => {
     close();
 });
 
-test('fetchJson sends the CSRF token on POST and explains errors in Vietnamese', async () => {
+test('fetchJson sends the CSRF token on POST and explains errors in English', async () => {
     let sentToken;
     const { window, close } = await loadPage(
         '<meta name="_csrf" content="tok123"><meta name="_csrf_header" content="X-CSRF-TOKEN">', {
@@ -152,9 +152,9 @@ test('fetchJson sends the CSRF token on POST and explains errors in Vietnamese',
     assert.equal(sentToken, 'tok123');
 
     window.fetch = async () => new Response('', { status: 403 });
-    await assert.rejects(window.BookHive.fetchJson('/api/stats'), { message: 'Bạn không có quyền xem dữ liệu này.' });
+    await assert.rejects(window.BookHive.fetchJson('/api/stats'), { message: 'You do not have permission to view this data.' });
     window.fetch = async () => { throw new TypeError('network'); };
-    await assert.rejects(window.BookHive.fetchJson('/api/stats'), /Không kết nối được máy chủ/);
+    await assert.rejects(window.BookHive.fetchJson('/api/stats'), /Unable to reach the server/);
     close();
 });
 
@@ -188,11 +188,11 @@ test('password fields get a show / hide button and are sent as passwords', async
     const field = document.getElementById('password');
     assert.equal(toggle.type, 'button', 'does not submit the form');
     assert.equal(toggle.getAttribute('aria-controls'), 'password');
-    assert.equal(toggle.textContent, 'Hiện mật khẩu');
+    assert.equal(toggle.textContent, 'Show password');
 
     toggle.click();
     assert.equal(field.type, 'text');
-    assert.equal(toggle.textContent, 'Ẩn mật khẩu');
+    assert.equal(toggle.textContent, 'Hide password');
     toggle.click();
     assert.equal(field.type, 'password');
     assert.equal(second.parentElement.tagName, 'P', 'placed after the label, not inside it');
@@ -200,7 +200,7 @@ test('password fields get a show / hide button and are sent as passwords', async
     toggle.click();
     submit(window, field.form);
     assert.equal(field.type, 'password', 'hidden again before sending');
-    assert.equal(toggle.textContent, 'Hiện mật khẩu');
+    assert.equal(toggle.textContent, 'Show password');
     await wait();
     assert.ok(!toggle.disabled, 'only the submit button is locked');
     assert.ok(field.form.querySelector('button[type=submit]').disabled);

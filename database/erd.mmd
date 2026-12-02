@@ -1,4 +1,5 @@
 erDiagram
+    books ||--o| book_covers : displays
     roles ||--o{ users : defines
     users ||--o{ loans : borrows
     users ||--o{ reservations : places
@@ -112,4 +113,10 @@ erDiagram
       varchar action
       varchar entity_type
       bigint entity_id
+    }
+
+    book_covers {
+      bigint book_id PK,FK
+      mediumblob image_bytes
+      datetime updated_at
     }

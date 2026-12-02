@@ -1,7 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>CSV Import/Export</title></head><body>
-<h1>Catalog CSV Import/Export</h1><p th:if="${error}" th:text="${error}"></p><p th:if="${result}" th:text="${result}"></p>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('CSV Import/Export')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>CSV Import/Export</nav>
+<h1>Catalog CSV Import/Export</h1><p class="notice error" role="alert" th:if="${error}" th:text="${error}"></p><p class="notice" role="status" th:if="${result}" th:text="${result}"></p>
 <p>CSV header: isbn,title,publisher,publication_year,language</p>
 <form th:action="@{/librarian/catalog/import}" method="post" enctype="multipart/form-data">
 <label>Choose .csv <input type="file" name="file" accept=".csv,text/csv" required></label><button>Import</button></form>
-<p><a th:href="@{/librarian/catalog/export}">Export catalog CSV</a></p></body></html>
+<p><a th:href="@{/librarian/catalog/export}">Export catalog CSV</a> · <a th:href="@{/librarian/catalog/export.json}">Export catalog JSON</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

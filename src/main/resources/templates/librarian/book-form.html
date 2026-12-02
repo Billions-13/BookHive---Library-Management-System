@@ -1,16 +1,29 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Book Form</title></head><body>
-<h1>Book Information</h1><p th:if="${error}" th:text="${error}"></p>
-<form th:action="${formAction}" th:object="${bookForm}" method="post">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Book Form')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>Book Form</nav>
+<h1>Book Information</h1><p class="notice error" role="alert" th:if="${error}" th:text="${error}"></p>
+<form th:action="${formAction}" th:object="${bookForm}" method="post" enctype="multipart/form-data">
+<div class="notice error" role="alert" th:if="${#fields.hasAnyErrors()}"><p th:each="e : ${#fields.allErrors()}" th:text="${e}"></p></div>
 <p><label>ISBN <input th:field="*{isbn}" required maxlength="20"></label><span th:errors="*{isbn}"></span></p>
-<p><label>Title <input th:field="*{title}" required></label><span th:errors="*{title}"></span></p>
-<p><label>Edition <input th:field="*{edition}"></label></p>
-<p><label>Publisher <input th:field="*{publisher}"></label></p>
-<p><label>Publication Year <input type="number" th:field="*{publicationYear}"></label><span th:errors="*{publicationYear}"></span></p>
-<p><label>Language <input th:field="*{language}"></label></p>
-<p><label>Cover URL <input th:field="*{coverUrl}"></label></p>
+<p><label>Title <input th:field="*{title}" maxlength="255" required></label><span th:errors="*{title}"></span></p>
+<p><label>Edition <input th:field="*{edition}" maxlength="80"></label></p>
+<p><label>Publisher <input th:field="*{publisher}" maxlength="150"></label></p>
+<p><label>Publication Year <input type="number" th:field="*{publicationYear}" min="1400" max="2100"></label><span th:errors="*{publicationYear}"></span></p>
+<p><label>Language <input th:field="*{language}" maxlength="50"></label></p>
+<p><label>Upload cover (JPEG or PNG, up to 2 MB) <input type="file" name="coverFile" accept="image/jpeg,image/png"></label></p>
+<p th:if="${#strings.endsWith(formAction,'/edit')}"><label><input type="checkbox" th:field="*{removeCover}"> Remove uploaded cover</label></p>
+<p><label>Cover URL <input type="url" th:field="*{coverUrl}" maxlength="500"></label></p>
 <p><label>Description <textarea th:field="*{description}"></textarea></label></p>
-<p>Authors (Ctrl+click for multiple): <select multiple size="6" th:field="*{authorIds}"><option th:each="a : ${authors}" th:value="${a.id}" th:text="${a.name}"></option></select></p>
-<p>Categories: <select multiple size="6" th:field="*{categoryIds}"><option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option></select></p>
+<p><label>Authors (select one or more) <select multiple size="6" th:field="*{authorIds}"><option th:each="a : ${authors}" th:value="${a.id}" th:text="${a.name}"></option></select></label></p>
+<p><label>Categories <select multiple size="6" th:field="*{categoryIds}"><option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option></select></label></p>
 <button type="submit">Save Book</button>
-</form><p><a th:href="@{/books}">Catalog</a></p></body></html>
+</form><p><a th:href="@{/books}">Catalog</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

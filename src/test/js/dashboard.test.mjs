@@ -1,9 +1,9 @@
-// dashboard.js on the real static/librarian/dashboard.html, with GET /api/stats and Chart.js replaced.
+// dashboard.js on the real templates/librarian/dashboard.html, with GET /api/stats and Chart.js replaced.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadPage, staticFile, wait, jsonResponse } from './helpers.mjs';
 
-const PAGE = staticFile('librarian/dashboard.html');
+const PAGE = staticFile('../templates/librarian/dashboard.html');
 
 /**
  * Opens the dashboard; `respond` answers fetch(), a fake Chart records the chart config.
@@ -50,14 +50,14 @@ async function openDashboard(respond, { withChart = true, online = () => true } 
 
 const STATS = { totalTitles: 1250, availableCopies: 120, borrowedCopies: 18, overdueLoans: 4 };
 
-test('headline numbers use Vietnamese number format', async () => {
+test('headline numbers use English number format', async () => {
     const { document, close } = await openDashboard(() => jsonResponse(STATS));
     const value = (key) => document.querySelector(`[data-stat="${key}"]`).textContent;
-    assert.equal(value('totalTitles'), '1.250');
+    assert.equal(value('totalTitles'), '1,250');
     assert.equal(value('availableCopies'), '120');
     assert.equal(value('borrowedCopies'), '18');
     assert.equal(value('overdueLoans'), '4');
-    assert.match(document.getElementById('updatedAt').textContent, /^Cập nhật lúc .* tự làm mới mỗi phút$/);
+    assert.match(document.getElementById('updatedAt').textContent, /^Updated at .* refreshes every minute$/);
     assert.ok(document.getElementById('errorBox').classList.contains('d-none'));
     close();
 });
@@ -69,14 +69,14 @@ test('chart splits the copies into available / on time / overdue with one hue', 
     assert.equal(chart.type, 'bar');
     assert.equal(chart.options.indexAxis, 'y');
     // [...x] copies arrays out of the jsdom realm so deepEqual compares values only.
-    assert.deepEqual([...chart.data.labels], ['Có thể mượn', 'Đang mượn – còn hạn', 'Đang mượn – quá hạn']);
+    assert.deepEqual([...chart.data.labels], ['Available', 'Borrowed – on time', 'Borrowed – overdue']);
     assert.deepEqual([...chart.data.datasets[0].data], [120, 14, 4]);
     assert.equal(typeof chart.data.datasets[0].backgroundColor, 'string', 'single colour, not one per bar');
     assert.equal(chart.options.plugins.legend.display, false);
 
     const rows = Array.from(document.querySelectorAll('#circulationTable tbody tr'), (row) => row.textContent);
-    assert.deepEqual(rows, ['Có thể mượn120', 'Đang mượn – còn hạn14', 'Đang mượn – quá hạn4']);
-    assert.match(document.getElementById('circulationChart').getAttribute('aria-label'), /Có thể mượn 120/);
+    assert.deepEqual(rows, ['Available120', 'Borrowed – on time14', 'Borrowed – overdue4']);
+    assert.match(document.getElementById('circulationChart').getAttribute('aria-label'), /Available 120/);
     close();
 });
 
@@ -88,7 +88,7 @@ test('overdue loans never exceed the copies on loan', async () => {
 
 test('access denied and missing Chart.js are explained', async () => {
     let page = await openDashboard(() => new Response('', { status: 403 }));
-    assert.equal(page.document.getElementById('errorBox').textContent, 'Bạn không có quyền xem dữ liệu này.');
+    assert.equal(page.document.getElementById('errorBox').textContent, 'You do not have permission to view this data.');
     assert.equal(page.document.querySelector('[data-stat="totalTitles"]').textContent, '—');
     page.close();
 
@@ -130,21 +130,30 @@ test('offline it keeps the last numbers and loads again when the network is back
     timer.fn();
     await wait(30);
     assert.equal(page.fetches(), 1, 'no request while offline');
-    assert.match(status(), /^Mất mạng · đang hiện số liệu lúc \d{2}:\d{2} · sẽ tự tải lại khi có mạng$/);
+    assert.match(status(), /^Offline · showing data from \d{2}:\d{2} · will refresh when online$/);
     assert.ok(document.getElementById('errorBox').classList.contains('d-none'), 'no red error');
-    assert.equal(document.querySelector('[data-stat="totalTitles"]').textContent, '1.250', 'last numbers stay');
+    assert.equal(document.querySelector('[data-stat="totalTitles"]').textContent, '1,250', 'last numbers stay');
 
     online = true;
     window.dispatchEvent(new window.Event('online'));
     await wait(30);
     assert.equal(page.fetches(), 2, 'loads by itself when the connection returns');
-    assert.match(status(), /^Cập nhật lúc/);
+    assert.match(status(), /^Updated at/);
     page.close();
 
     online = false;
     const offlinePage = await openDashboard(() => jsonResponse(STATS), { online: () => online });
     assert.equal(offlinePage.fetches(), 0);
     assert.equal(offlinePage.document.querySelector('[data-stat="overdueLoans"]').textContent, '—');
-    assert.equal(offlinePage.document.getElementById('updatedAt').textContent, 'Mất mạng · sẽ tự tải số liệu khi có mạng');
+    assert.equal(offlinePage.document.getElementById('updatedAt').textContent, 'Offline · data will load when online');
     offlinePage.close();
+});
+
+test('monthly loans and popular titles use database series in chart and table', async () => {
+    const stats = { ...STATS, monthlyLoans: [{ label: '2026-11', count: 9 }], popularBooks: [{ label: 'Calculus', count: 4 }] };
+    const { charts, document, close } = await openDashboard(() => jsonResponse(stats));
+    assert.equal(charts.length, 3);
+    assert.deepEqual(Array.from(charts[1].data.datasets[0].data), [9]);
+    assert.match(document.getElementById('popularTable').textContent, /Calculus4/);
+    close();
 });

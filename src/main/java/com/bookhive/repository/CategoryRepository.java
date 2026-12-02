@@ -14,9 +14,11 @@ public interface CategoryRepository
 
     // Check duplicate category name
     boolean existsByName(String name);
+    boolean existsByNameAndIdNot(String name, Long id);
 
     // Check duplicate slug
     boolean existsBySlug(String slug);
+    boolean existsBySlugAndIdNot(String slug, Long id);
 
     // Find category by name
     Optional<Category> findByName(String name);

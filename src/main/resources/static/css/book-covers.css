@@ -1,0 +1,9 @@
+/* BookHive cover presentation only; leave the existing theme and fonts intact. */
+.latest .shelf-art { min-height: 202px; padding: 12px; }
+.latest .shelf-art img.shelf-cover { display: block; width: 116px; height: 168px; object-fit: contain; border-radius: 3px; box-shadow: 2px 5px 12px #00000035; }
+.catalog-title { display: flex; align-items: center; gap: .75rem; }
+.catalog-title > span { min-width: 0; }
+.catalog-cover-link { flex: 0 0 56px; }
+.catalog-cover { display: block; width: 56px; height: 81px; object-fit: contain; border-radius: 3px; box-shadow: 1px 2px 5px #00000025; }
+.cover img { max-height: 520px; width: 100%; object-fit: contain; }
+@media (max-width: 560px) { .catalog-cover-link { flex-basis: 42px; } .catalog-cover { width: 42px; height: 61px; } }

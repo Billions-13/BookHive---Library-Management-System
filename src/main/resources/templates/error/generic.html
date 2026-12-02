@@ -1,4 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Request Error</title></head><body>
-<h1>Request could not be completed</h1><p th:text="${error}">Please review the input.</p>
-<a th:href="@{/}">Back to home</a></body></html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Request could not be completed')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>Request could not be completed</nav>
+<h1>Request could not be completed</h1><p class="notice error" th:text="${error}"></p>
+<p><a th:href="@{/books}">Return to catalog</a><a th:if="${staffMode}" th:href="@{/librarian/loans}">Circulation desk</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

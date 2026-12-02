@@ -1,4 +1,11 @@
 spring:
+  datasource:
+    hikari:
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
   application:
     name: bookhive
   profiles:
@@ -8,7 +15,16 @@ server:
   port: ${PORT:8080}
   forward-headers-strategy: framework
 
+app:
+  mail:
+    cron: ${REMINDER_CRON:0 0 8 * * *}
+    from: ${SMTP_FROM:${SMTP_USERNAME:}}
 logging:
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+      total-size-cap: 70MB
   level:
     root: INFO
     com.bookhive: INFO

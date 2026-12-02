@@ -25,14 +25,15 @@ public class AdminUserController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "id") String sort,
+            @RequestParam(defaultValue = "") String thenBy,
             @RequestParam(defaultValue = "asc") String direction, Model m) {
         var result = accounts.searchUsers(name, email, role, enabled, studentCode,
-            page, size, sort, direction);
+            page, size, sort, direction, thenBy);
         m.addAttribute("users", result.getContent()); m.addAttribute("pages", result);
         m.addAttribute("name", name); m.addAttribute("email", email);
         m.addAttribute("selectedRole", role); m.addAttribute("selectedEnabled", enabled);
         m.addAttribute("studentCode", studentCode); m.addAttribute("size", size);
-        m.addAttribute("sort", sort); m.addAttribute("direction", direction);
+        m.addAttribute("thenBy", thenBy); m.addAttribute("sort", sort); m.addAttribute("direction", direction);
         m.addAttribute("roles", RoleName.values());
         return "admin/users";
     }

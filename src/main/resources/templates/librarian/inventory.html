@@ -1,18 +1,33 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Inventory</title></head><body>
-<h1>Inventory: <span th:text="${book.title}"></span></h1><p th:if="${error}" th:text="${error}"></p>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Inventory')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>Inventory</nav>
+<h1>Inventory: <span th:text="${book.title}"></span></h1><p class="notice error" role="alert" th:if="${error}" th:text="${error}"></p>
 <p><a th:href="@{/books/{id}(id=${book.id})}">Book details</a></p>
-<h2>Receive new batch</h2>
+<dl class="counts"><div><dt>Total</dt><dd th:text="${book.totalCopies}"></dd></div><div><dt>Available</dt><dd th:text="${book.availableCopies}"></dd></div><div><dt>Borrowed</dt><dd th:text="${book.borrowedCopies}"></dd></div><div><dt>Reserved</dt><dd th:text="${book.reservedCopies}"></dd></div><div><dt>Damaged</dt><dd th:text="${book.damagedCopies}"></dd></div><div><dt>Lost</dt><dd th:text="${book.lostCopies}"></dd></div><div><dt>Discarded</dt><dd th:text="${book.discardedCopies}"></dd></div></dl><h2>Receive new batch</h2>
 <form th:action="@{/librarian/books/{id}/batches(id=${book.id})}" th:object="${batchForm}" method="post">
+<div class="notice error" role="alert" th:if="${#fields.hasAnyErrors()}"><p th:each="e : ${#fields.allErrors()}" th:text="${e}"></p></div>
 <p><label>Quantity <input type="number" min="1" max="1000" th:field="*{quantity}"></label><span th:errors="*{quantity}"></span></p>
 <p><label>Supplier <input th:field="*{supplier}"></label></p>
 <p><label>Notes <input th:field="*{notes}"></label></p><button>Receive copies</button></form>
-<h2>Batch history</h2><table border="1"><tr><th>Code</th><th>Quantity</th><th>Received</th><th>Supplier</th><th>Action</th></tr>
-<tr th:each="b : ${batches}"><td th:text="${b.batchCode}"></td><td th:text="${b.quantity}"></td><td th:text="${b.receivedAt}"></td><td th:text="${b.supplier}"></td>
-<td><form th:action="@{/librarian/books/{bookId}/batches/{id}/discard(bookId=${book.id},id=${b.id})}" method="post"><button>Discard entire old batch</button></form></td></tr></table>
-<h2>Individual copies</h2><table border="1"><tr><th>Copy code</th><th>Status</th><th>Batch</th><th>Update status</th></tr>
+<h2>Batch history</h2><div class="table-scroll" tabindex="0" aria-label="Scrollable table"><table class="data-table"><tr><th>Code</th><th>Quantity</th><th>Received</th><th>Supplier</th><th>Received by</th><th>Action</th></tr>
+<tr th:each="b : ${batches}"><td th:text="${b.batchCode}"></td><td th:text="${b.quantity}"></td><td th:text="${b.receivedAt}"></td><td th:text="${b.supplier}"></td><td th:text="${b.createdBy.fullName}"></td>
+<td><form th:action="@{/librarian/books/{bookId}/batches/{id}/discard(bookId=${book.id},id=${b.id})}" method="post"><button>Discard batch</button></form>
+<details><summary>Replace batch</summary><form method="post" data-confirm="Retire this batch and receive the replacement copies?"
+th:action="@{/librarian/books/{bookId}/batches/{id}/replace(bookId=${book.id},id=${b.id})}">
+<label>New quantity <input type="number" name="quantity" min="1" max="1000" required></label>
+<label>Supplier <input name="supplier" maxlength="150"></label><button>Replace batch</button></form></details></td></tr></table></div>
+<div class="section-title"><h2>Individual copies</h2><button type="button" data-print-labels class="quiet" hidden>Print barcode labels</button></div>
+<div id="barcode-labels" hidden><div class="barcode-label" th:each="c : ${copies}" th:if="${c.status.name() != 'DISCARDED'}"><span th:text="${book.title}"></span><svg th:attr="data-barcode=${c.copyCode}"></svg></div></div><div class="table-scroll" tabindex="0" aria-label="Scrollable table"><table class="data-table"><tr><th>Copy code</th><th>Status</th><th>Batch</th><th>Update status</th></tr>
 <tr th:each="c : ${copies}"><td th:text="${c.copyCode}"></td><td th:text="${c.status}"></td><td th:text="${c.batch.batchCode}"></td>
-<td><form th:action="@{/librarian/books/{bookId}/copies/{copyId}/status(bookId=${book.id},copyId=${c.id})}" method="post">
-<select name="status"><option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"></option></select>
-<input name="note" placeholder="Reason"><button>Change</button></form></td></tr></table>
-</body></html>
+<td><form th:unless="${c.status.name() == 'BORROWED' or c.status.name() == 'RESERVED' or c.status.name() == 'DISCARDED'}" th:action="@{/librarian/books/{bookId}/copies/{copyId}/status(bookId=${book.id},copyId=${c.id})}" method="post">
+<select aria-label="New copy status" name="status"><option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"></option></select>
+<input aria-label="Reason" maxlength="255" name="note" placeholder="Reason"><button>Change</button></form></td></tr></table></div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/vendor/JsBarcode.code128.min.js}" defer></script>
+</body>
+</html>

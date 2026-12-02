@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>Notifications</nav>
+<h1>Notifications</h1><p th:text="|${unread} unread|"></p>
+<p th:if="${notices.empty}" class="empty">You have no notifications yet.</p>
+<article class="notice-item" th:each="n : ${notices}"><h2 th:text="${n.title}"></h2>
+<p th:text="${n.message}"></p><small th:text="${#temporals.format(n.createdAt,'dd MMM yyyy, HH:mm')}"></small>
+<form th:action="@{/my/notifications/{id}(id=${n.id})}" method="post">
+<input type="hidden" name="read" th:value="${!n.read}"><button class="quiet" th:text="${n.read ? 'Mark unread' : 'Mark read'}"></button></form></article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

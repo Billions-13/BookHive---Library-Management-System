@@ -22,10 +22,15 @@ public class SecurityConfig {
     SecurityFilterChain filterChain(
             HttpSecurity http,
             LoginFailureHandler failureHandler,
+            com.bookhive.repository.UserRepository users,
             LoginSuccessHandler successHandler
     ) throws Exception {
 
         http
+            .addFilterBefore(new AccountAccessFilter(users), org.springframework.security.web.access.intercept.AuthorizationFilter.class)
+            .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+                "img-src 'self' https: http: blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/", "/login", "/register",
@@ -34,7 +39,7 @@ public class SecurityConfig {
                 ).permitAll()
 
                 .requestMatchers(
-                    HttpMethod.GET, "/books", "/books/**"
+                    HttpMethod.GET, "/books", "/books/**", "/api/v1/books/*/availability", "/health/ready"
                 ).permitAll()
 
                 .requestMatchers("/admin/**")
@@ -43,15 +48,33 @@ public class SecurityConfig {
                 .requestMatchers("/librarian/**")
                     .hasAnyRole("LIBRARIAN", "ADMIN")
 
-                .requestMatchers("/api/stats/**")
+                .requestMatchers("/api/stats", "/api/stats/**", "/api/v1/stats")
                     .hasAnyRole("LIBRARIAN", "ADMIN")
 
+                .requestMatchers("/my/borrow/**", "/my/reservations/**", "/my/loans", "/my/fines")
+                    .hasAnyRole("STUDENT", "LECTURER")
                 .requestMatchers("/my/**")
                     .authenticated()
 
                 .anyRequest().authenticated()
             )
 
+            .exceptionHandling(errors -> errors
+                .authenticationEntryPoint((request, response, ex) -> {
+                    if (isVersionedApi(request)) {
+                        jsonError(response, 401, "UNAUTHENTICATED", "Sign in to continue.");
+                    } else {
+                        new org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint("/login")
+                            .commence(request, response, ex);
+                    }
+                })
+                .accessDeniedHandler((request, response, ex) -> {
+                    if (isVersionedApi(request)) {
+                        jsonError(response, 403, "FORBIDDEN", "Staff access is required.");
+                    } else {
+                        response.sendError(403);
+                    }
+                }))
             .formLogin(form -> form
                 .loginPage("/login")
                 .usernameParameter("email")
@@ -69,5 +92,16 @@ public class SecurityConfig {
             );
 
         return http.build();
+    }
+
+    private static boolean isVersionedApi(jakarta.servlet.http.HttpServletRequest request) {
+        return request.getRequestURI().startsWith(request.getContextPath() + "/api/v1/");
+    }
+
+    private static void jsonError(jakarta.servlet.http.HttpServletResponse response, int status,
+                                  String code, String message) throws java.io.IOException {
+        response.setStatus(status);
+        response.setContentType("application/json");
+        response.getWriter().printf("{\"code\":\"%s\",\"message\":\"%s\"}", code, message);
     }
 }

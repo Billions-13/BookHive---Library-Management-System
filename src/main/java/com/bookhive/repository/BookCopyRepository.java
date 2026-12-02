@@ -11,6 +11,13 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface BookCopyRepository extends JpaRepository<BookCopy, Long> {
+    @Query("select c.batch.book.id from BookCopy c where c.copyCode = :code")
+    java.util.Optional<Long> bookIdForCode(String code);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from BookCopy c where c.copyCode = :code")
+    java.util.Optional<BookCopy> lockByCode(String code);
+
     long countByBatchBookIdAndStatus(Long bookId, CopyStatus status);
     long countByBatchBookId(Long bookId);
     long countByStatus(CopyStatus status);

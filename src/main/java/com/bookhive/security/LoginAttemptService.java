@@ -10,16 +10,19 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class LoginAttemptService {
     private final UserRepository users;
+    private final com.bookhive.service.AuditService audit;
 
     @Transactional
     public void fail(String email) {
-        users.findByEmail(email).ifPresent(u -> {
+        users.lockByEmail(email == null ? "" : email.trim().toLowerCase(java.util.Locale.ROOT)).ifPresent(u -> {
             if (u.getLockedUntil() != null &&
                 u.getLockedUntil().isAfter(LocalDateTime.now())) {
                 return;
             }
 
-            int attempts = u.getFailedAttempts() + 1;
+            audit.log(u, "LOGIN_FAILED", "User", u.getId(), "Unsuccessful sign-in");
+            int attempts = u.getLockedUntil() == null ? u.getFailedAttempts() + 1 : 1;
+            u.setLockedUntil(null);
             u.setFailedAttempts(attempts);
 
             if (attempts >= 5) {
@@ -32,7 +35,8 @@ public class LoginAttemptService {
 
     @Transactional
     public void success(String email) {
-        users.findByEmail(email).ifPresent(u -> {
+        users.lockByEmail(email == null ? "" : email.trim().toLowerCase(java.util.Locale.ROOT)).ifPresent(u -> {
+            audit.log(u, "LOGIN_SUCCESS", "User", u.getId(), "Signed in");
             u.setFailedAttempts(0);
             u.setLockedUntil(null);
         });

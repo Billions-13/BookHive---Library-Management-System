@@ -1,9 +1,20 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Category Form</title></head><body>
-<h1>Category</h1><p th:if="${error}" th:text="${error}"></p>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Category Form')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="page">
+<nav class="crumb" aria-label="Breadcrumb"><a th:href="@{/}">Home</a><span aria-hidden="true">/</span>Category Form</nav>
+<h1>Category</h1><p class="notice error" role="alert" th:if="${error}" th:text="${error}"></p>
 <form th:action="${formAction}" th:object="${form}" method="post">
+<div class="notice error" role="alert" th:if="${#fields.hasAnyErrors()}"><p th:each="e : ${#fields.allErrors()}" th:text="${e}"></p></div>
 <p><label>Name <input th:field="*{name}" required></label><span th:errors="*{name}"></span></p>
 <p><label>Slug <input th:field="*{slug}" required></label><span th:errors="*{slug}"></span></p>
 <p><label>Audience <input th:field="*{targetAudience}"></label></p>
-<p><label>Display order <input type="number" th:field="*{displayOrder}"></label></p>
-<p><label>Description <textarea th:field="*{description}"></textarea></label></p><button>Save</button></form></body></html>
+<p><label>Display order <input type="number" th:field="*{displayOrder}" min="0"></label></p>
+<p><label>Description <textarea th:field="*{description}"></textarea></label></p><button>Save</button></form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

@@ -50,13 +50,9 @@ public class AccountService {
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<User> searchUsers(String name, String email,
             RoleName role, Boolean enabled, String studentCode,
-            int page, int size, String sort, String direction) {
-        size = java.util.List.of(10, 20, 50, 100).contains(size) ? size : 10;
-        if (!java.util.Set.of("fullName", "email", "id", "studentCode").contains(sort)) sort = "id";
-        var dir = "desc".equalsIgnoreCase(direction) ? org.springframework.data.domain.Sort.Direction.DESC
-            : org.springframework.data.domain.Sort.Direction.ASC;
-        var paging = org.springframework.data.domain.PageRequest.of(Math.max(0, page), size,
-            org.springframework.data.domain.Sort.by(dir, sort));
+            int page, int size, String sort, String direction, String thenBy) {
+        var paging = SearchPaging.of(page, size, sort, direction, thenBy,
+            Set.of("fullName", "email", "id", "studentCode"), "id");
         org.springframework.data.jpa.domain.Specification<User> spec = (root, query, cb) -> {
             var filters = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
             if (name != null && !name.isBlank()) filters.add(cb.like(cb.lower(root.get("fullName")), "%" + name.trim().toLowerCase(java.util.Locale.ROOT) + "%"));
@@ -121,7 +117,10 @@ public class AccountService {
     private void apply(User u, AdminUserForm f) {
         u.setFullName(f.getFullName().trim());
         u.setPhone(f.getPhone());
-        u.setStudentCode(f.getStudentCode() == null || f.getStudentCode().isBlank() ? null : f.getStudentCode().trim());
+        String code = f.getStudentCode() == null || f.getStudentCode().isBlank() ? null : f.getStudentCode().trim();
+        if (code != null && (u.getId() == null ? users.existsByStudentCode(code) : users.existsByStudentCodeAndIdNot(code, u.getId())))
+            throw new IllegalArgumentException("This student code is already assigned.");
+        u.setStudentCode(code);
         if (f.getRole() == null) throw new IllegalArgumentException("Role is required");
         u.setRole(roles.findByName(f.getRole()).orElseThrow(() -> new IllegalArgumentException("Role not found")));
         u.setEnabled(f.isEnabled());
