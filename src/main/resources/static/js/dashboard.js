@@ -141,8 +141,8 @@
         } else {
             historyCharts.set(canvasId, new Chart(canvas, {
                 type: canvasId === 'trendChart' ? 'line' : 'bar',
-                data: { labels, datasets: [{ label: 'Loans', data: values, borderColor: '#315e49',
-                    backgroundColor: '#8eaf91', tension: 0.2 }] },
+                data: { labels, datasets: [{ label: 'Loans', data: values, borderColor: '#19de82',
+                    backgroundColor: '#0a4de8', tension: 0.2 }] },
                 options: { responsive: true, maintainAspectRatio: false,
                     indexAxis: canvasId === 'popularChart' ? 'y' : 'x',
                     plugins: { legend: { display: false } } }
