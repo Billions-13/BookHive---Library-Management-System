@@ -735,7 +735,7 @@ body {
 .bh-password-field .bh-password-toggle {
     position: absolute;
     right: 8px;
-    bottom: 0;
+    bottom: auto;
 
     width: 36px;
     height: 40px;
