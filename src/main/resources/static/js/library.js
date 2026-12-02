@@ -74,7 +74,9 @@
             note = document.createElement('small');
             note.id = 'field-feedback-' + (++counter);
             note.className = 'field-error';
-            (field.closest('label') || field).after(note);
+            (field.closest('.bh-password-field')
+    || field.closest('label')
+    || field).after(note);
             field.dataset.errorId = note.id;
             field.setAttribute('aria-describedby', ((field.getAttribute('aria-describedby') || '') + ' ' + note.id).trim());
         }

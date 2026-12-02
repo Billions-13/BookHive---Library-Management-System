@@ -467,12 +467,23 @@
             button.setAttribute('aria-controls', input.id);
         }
 
-        const wrapper = document.createElement('div');
-        wrapper.className = 'bh-password-field';
+     const wrapper = document.createElement('div');
+wrapper.className = 'bh-password-field';
 
-        const field = input.closest('label') || input;
-        field.before(wrapper);
-        wrapper.append(field, button);
+const label = input.closest('label');
+
+if (label) {
+    if (!input.id) {
+        input.id = 'bh-password-' + input.name;
+    }
+
+    label.htmlFor = input.id;
+    label.after(wrapper);
+} else {
+    input.before(wrapper);
+}
+
+wrapper.append(input, button);
 
         const show = (visible) => {
             input.type = visible ? 'text' : 'password';

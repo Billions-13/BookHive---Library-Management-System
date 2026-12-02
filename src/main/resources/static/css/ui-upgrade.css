@@ -721,25 +721,34 @@ body {
 
 /* Password visibility icon */
 
+/* Password visibility icon */
+
 .bh-password-field {
     position: relative;
-    display: flow-root;
-    margin-bottom: .7rem;
+    display: block;
+    width: 100%;
+    margin: .3rem 0 .7rem;
 }
 
-.bh-password-field input:not([type="hidden"]):not([type="checkbox"]) {
-    padding-right: 45px;
-    margin-bottom: 0;
+.bh-password-field > input {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding-right: 48px !important;
+    box-sizing: border-box;
 }
 
 .bh-password-field .bh-password-toggle {
     position: absolute;
-    right: 8px;
+    top: 50%;
+    right: 10px;
     bottom: auto;
+    transform: translateY(-50%);
 
     width: 36px;
-    height: 40px;
+    height: 36px;
     padding: 0;
+    margin: 0;
 
     display: flex;
     align-items: center;
